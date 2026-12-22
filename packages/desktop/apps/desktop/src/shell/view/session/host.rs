@@ -377,6 +377,12 @@ impl session_view::TimelineHost for App {
     fn invalidate_jump_controls(&self, id: &str) -> bool {
         crate::view::invalidate_session_jump_controls_for(self, id)
     }
+    fn on_timeline_visible_rows(&self, session: &str, marks: &session_view::recall::Marks) {
+        crate::conversation_nav::on_visible_rows(self, session, marks);
+    }
+    fn on_timeline_at_end(&self, session: &str, at_end: bool) {
+        crate::conversation_nav::on_at_end(self, session, at_end);
+    }
     fn math_client(&self) -> Option<&rune_kit::math::Client> {
         Some(self.kernel.slots.untracked(&crate::app::MATH))
     }

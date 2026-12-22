@@ -476,6 +476,7 @@ fn show_look<S: TimelineHost>(s: &S, id: &str, shown: bool) {
 /// Jump to latest, and invalidating its retained overlay region.
 pub fn return_to_end<S: TimelineHost>(s: &mut S, session: &str) {
     s.ends_mut().set_at_end(session, true);
+    s.on_timeline_at_end(session, true);
     show_look(s, session, false);
     let _ = s.invalidate_jump_controls(session);
 }
@@ -517,6 +518,7 @@ fn at_end<S: TimelineHost>(id: &str) -> impl Fn(&mut S, bool) -> bool + 'static 
         if !s.ends().moves(&id, Event::AtEnd(at)) { return false; }
         let was_far = s.ends().is_far_untracked(&id);
         s.ends_mut().set_at_end(&id, at);
+        s.on_timeline_at_end(&id, at);
         let outer = s.loading_older(&id)
             || s.is_session_live(&id)
             || !crate::timeline::is_fully_projected(s, &id)

@@ -5,8 +5,8 @@ pub(crate) mod stamps;
 
 pub(crate) use host::CodeWrapState;
 pub(crate) use regions::{
-    SESSION_OVERLAY_REGIONS, invalidate_session_header, invalidate_session_jump_controls,
-    invalidate_session_jump_controls_for,
+    SESSION_OVERLAY_REGIONS, invalidate_conversation_nav, invalidate_session_header,
+    invalidate_session_jump_controls, invalidate_session_jump_controls_for,
 };
 
 use opencode_ui::virtual_key::with_prefixed_key;
@@ -305,6 +305,7 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
             regions::JumpMount { id, shown, child, location_missing, has_pills, plugin_pills, env: frame_env },
         );
         content = content.child(jump_controls);
+        content = content.child(regions::mount_conversation_nav(s, frame_env));
         content = with_prefixed_key("scroll-", shown, |scroll_key| content.scroll_bar_hover(scroll_key));
     } else {
         regions::clear_jump_state(s);

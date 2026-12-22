@@ -27,6 +27,7 @@ use crate::{App, Route};
 pub(crate) struct SessionOverlayRegions {
     header: RetainedRegion,
     jump_controls: RetainedRegion,
+    conversation_nav: RetainedRegion,
     last_has_pills: Cell<bool>,
     last_jump_shown_hash: Cell<u64>,
     /// One-shot `(session_id_hash, pill_tip_ver, plugin_pills_hash)` computed by `probe_pills`
@@ -426,6 +427,44 @@ pub(super) fn mount_jump_controls(s: &App, p: &Pal, mount: JumpMount<'_>) -> El 
             location_missing,
             cached_plugin_pills,
         )
+    })
+}
+
+/// Routes an active-prompt or prompt-list change into the mounted `session-conversation-nav`
+/// [`RetainedRegion`]. Returns `false` when the region is unmounted (the caller then leaves it).
+pub(crate) fn invalidate_conversation_nav(s: &App) -> bool {
+    let Some(slot) = s.kernel.slots.try_untracked(&SESSION_OVERLAY_REGIONS) else {
+        return false;
+    };
+    slot.conversation_nav.invalidate()
+}
+
+/// Mounts the transparent pinned `"session-conversation-nav"` sibling wrapper hosting the
+/// timeline's conversation navigator rail inside its own [`RetainedRegion`]. Like the jump
+/// controls wrapper it carries no fill, clip, or hit handlers, so empty space passes pointer
+/// events through to the timeline underneath.
+pub(super) fn mount_conversation_nav(s: &App, env: RetainedFrameEnv) -> El {
+    let host = col()
+        .key("session-conversation-nav")
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0));
+    let Some(slot) = s.kernel.slots.try_untracked(&SESSION_OVERLAY_REGIONS) else {
+        return host.child(crate::conversation_nav::empty());
+    };
+    host.retained(&slot.conversation_nav, move |s: &App, cx: &mut Cx<App>| {
+        let pal = crate::view::WindowPalette::sync_retained(s, cx);
+        let p: &Pal = &pal;
+        let _env = env.enter();
+        let Some(id) = route_session_id_untracked(s) else {
+            return crate::conversation_nav::empty();
+        };
+        let displayed = {
+            let _paused = rune::tracked::Paused::new();
+            s.displayed_session(id)
+        };
+        let Some(shown) = displayed else {
+            return crate::conversation_nav::empty();
+        };
+        crate::conversation_nav::view(s, p, cx, shown)
     })
 }
 

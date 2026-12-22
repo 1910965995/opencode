@@ -296,6 +296,12 @@ pub fn prompt_ids(host: &dyn MessageNavHost, sid: &str) -> Vec<String> {
     prompt_list(host, sid).iter().map(|(id, _)| id.clone()).collect()
 }
 
+/// The session's visible prompts, top to bottom, each with the row a step lands on (for the
+/// timeline's conversation navigator).
+pub fn visible_prompts(host: &dyn MessageNavHost, sid: &str) -> Rc<[(String, String)]> {
+    prompt_list(host, sid)
+}
+
 /// From `current` (the end when none), `offset` prompts on: a prompt, or the end one past the last.
 fn jump_by(host: &mut dyn MessageNavHost, sid: &str, current: Option<String>, offset: i32, tx: &mut Tx) {
     let list = prompt_list(host, sid);

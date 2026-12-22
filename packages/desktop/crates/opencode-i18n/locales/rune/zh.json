@@ -302,6 +302,8 @@
   "rune.menu.file.closeAll": "全部关闭",
   "rune.message.quote": "引用",
   "rune.model.favorited": "已收藏",
+  "rune.navigator.label": "会话轮次导航",
+  "rune.navigator.turn": "第 {{current}} / {{total}} 轮",
   "rune.notice.backgroundShell": "后台 Shell",
   "rune.notice.effortDefault": "已将推理强度切换为默认",
   "rune.notice.effortSwitched": "已将推理强度切换为 {{effort}}",

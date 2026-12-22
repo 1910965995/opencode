@@ -1,5 +1,6 @@
 pub mod agent_rows;
 pub mod auto_accept;
+pub mod conversation_nav;
 pub mod diagram;
 pub mod find;
 pub mod fork;

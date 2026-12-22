@@ -83,6 +83,14 @@ pub trait TimelineHost: Sized + 'static {
     fn is_timeline_visible(&self) -> bool {
         true
     }
+    /// Called after the visible row window changes (`on_visible_rows`, on scroll, resize, or
+    /// projection updates), with `session`'s last-drawn recall marks. Hosts can refresh
+    /// scroll-following chrome (such as the conversation navigator) without rebuilding the
+    /// timeline.
+    fn on_timeline_visible_rows(&self, _session: &str, _marks: &crate::recall::Marks) {}
+    /// Called when session `session`'s timeline starts or stops following its end (`on_at_bottom`
+    /// and `return_to_end`), for chrome keyed to whether the reader is at the latest turn.
+    fn on_timeline_at_end(&self, _session: &str, _at_end: bool) {}
     fn transcript(&self, _session: &str) -> Option<&Transcript> {
         None
     }

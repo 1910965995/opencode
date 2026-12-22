@@ -77,6 +77,7 @@ fn handle_visible_rows(
     let had_running = check_subagent
         && s.drawn_running_subagent(session, false).unwrap_or_else(|| marks.has_drawn_subagent_row());
     chrome::update_visible_rows(marks, specs, shown);
+    s.visible_rows_changed(session, marks);
     let sticky = marks.sync_clamped_sticky_for_commit();
     let now_running = check_subagent
         && s.drawn_running_subagent(session, !had_running).unwrap_or_else(|| marks.has_drawn_subagent_row());
@@ -321,6 +322,7 @@ mod timeline_ops {
         fn assistive(&self) -> bool;
         fn inside_root_document(&self) -> bool;
         fn ends(&self) -> &Ends;
+        fn visible_rows_changed(&self, session: &str, marks: &Marks);
         fn more_above(&self, id: &str) -> bool;
         fn partial_output(&self, id: &str) -> Option<&str>;
         fn loading_error(&self, id: &str) -> Option<&str>;
@@ -368,6 +370,7 @@ mod timeline_ops {
         fn assistive(&self) -> bool { <S as TimelineHost>::assistive(self) }
         fn inside_root_document(&self) -> bool { <S as TimelineHost>::inside_root_document(self) }
         fn ends(&self) -> &Ends { <S as TimelineHost>::ends(self) }
+        fn visible_rows_changed(&self, session: &str, marks: &Marks) { <S as TimelineHost>::on_timeline_visible_rows(self, session, marks) }
         fn more_above(&self, id: &str) -> bool { <S as TimelineHost>::more_above(self, id) }
         fn partial_output(&self, id: &str) -> Option<&str> { <S as TimelineHost>::partial_output(self, id) }
         fn loading_error(&self, id: &str) -> Option<&str> { <S as TimelineHost>::loading_error(self, id) }

@@ -574,7 +574,8 @@ fn reasoning_body_inner(s: &dyn ops::ReasoningOps, p: &Pal, a: ReasoningBodyArgs
     };
     let trim = last_trim.get();
     let body = if trim > 0.0 { body.mb(-trim) } else { body };
-    let body = thought_scroll(p, key, body);
+    let live = parts.iter().any(|part| part.streaming);
+    let body = thought_scroll(p, key, body, live);
     let section = s.collapse_section(
         p,
         body,
@@ -584,9 +585,11 @@ fn reasoning_body_inner(s: &dyn ops::ReasoningOps, p: &Pal, a: ReasoningBodyArgs
 }
 
 /// Bounds an expanded thought body to [`thought_max_height`] and scrolls the overflow with an
-/// edge fade and auto-hide overlay bar, like cc-haha's expanded `ThinkingBlock` panel.
+/// edge fade and auto-hide overlay bar, like cc-haha's expanded `ThinkingBlock` panel. While the
+/// thought is still streaming (`live`), the panel sticks to its end: scrolling up releases the
+/// follow and scrolling back to the bottom re-arms it. A settled thought opens at its start.
 #[inline(never)]
-fn thought_scroll(p: &Pal, key: &str, body: El) -> El {
+fn thought_scroll(p: &Pal, key: &str, body: El, live: bool) -> El {
     let viewport = col()
         .w_full()
         .max_h(thought_max_height())
@@ -598,9 +601,10 @@ fn thought_scroll(p: &Pal, key: &str, body: El) -> El {
         .role("group")
         .label_static(opencode_i18n::t!("ui.message.thought"))
         .scroll_edge_fade(16.0);
-    crate::scroller::scroller(format!("thought-scroll:{key}"))
-        .bar(crate::scroller::Bar::ScrollView)
-        .build::<()>(p, viewport, body)
+    let scroller = crate::scroller::scroller(format!("thought-scroll:{key}"))
+        .bar(crate::scroller::Bar::ScrollView);
+    let scroller = if live { scroller.stick_bottom() } else { scroller };
+    scroller.build::<()>(p, viewport, body)
 }
 
 /// Attempts to render a live streaming reasoning part as a memoized settled prefix plus an active

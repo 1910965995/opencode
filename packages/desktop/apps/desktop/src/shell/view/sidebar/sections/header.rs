@@ -149,7 +149,7 @@ pub(super) fn preview_header(s: &App, p: &Pal, section: &Section, tabs: &[usize]
     let status = collapsed.then(|| mark(s, tabs)).flatten();
     let slot = end_slot(p, status, false);
     row().key("head").w_full().h(H).pl(section_head::PAD_START).pr(4.0).gap(section_head::GAP).center_y().radius(section_head::RADIUS).motion(super::GLIDE)
-        .children(group.then(|| group_avatar(s, p, section, group_project(s, section, tabs)))).child(label).children(section_head::folded_count(s, p, collapsed, tabs.len())).child(el().grow(1.0))
+        .children(group.then(|| group_avatar(p))).child(label).children(section_head::folded_count(s, p, collapsed, tabs.len())).child(el().grow(1.0))
         .child(section_head::tail(slot))
 }
 
@@ -172,14 +172,9 @@ pub(super) fn group_project<'a>(s: &'a App, section: &Section, tabs: &[usize]) -
     tabs.first().and_then(|&i| s.tabs.get(i)).and_then(|t| crate::view::tab_strip::project_of(s, t))
 }
 
-/// A project's group's avatar (Group by Project): the project's badge, or a folder for no project.
-fn group_avatar(s: &App, p: &Pal, section: &Section, project: Option<&model::Project>) -> El {
-    let inner = if section.id == sec::model::GROUP {
-        icon(&ic::FOLDER, 16.0).color(p.icon_muted)
-    } else {
-        crate::icons::badge(s, p, project, &section.name)
-    };
-    section_head::project_badge_slot(inner)
+/// A project group's leading folder (Group by Project), the same for a project or no project.
+fn group_avatar(p: &Pal) -> El {
+    section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted))
 }
 
 fn hash_env(p: &Pal, h: &mut DefaultHasher) {
@@ -228,22 +223,15 @@ pub(super) fn header(s: &App, p: &Pal, section: &Section, tabs: &[usize], hidden
         });
     }
     let group = sec::model::is_group(&section.id);
-    let has_badge = group && section.id != sec::model::GROUP;
-    let project = has_badge.then(|| group_project(s, section, tabs)).flatten();
-    let icons_ver = has_badge.then(|| {
-        let _ = &*s.appearance_state.icons;
-        (rune::Tracked::id(&s.appearance_state.icons), rune::Tracked::version(&s.appearance_state.icons))
-    });
+    let project = group.then(|| group_project(s, section, tabs)).flatten();
     let status = collapsed.then(|| mark(s, tabs)).flatten();
-    let project_key = project.map(|pr| {
-        (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str(), pr.icon.source(&pr.id), pr.icon.color.as_str())
-    });
+    let project_key = project.map(|pr| (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str()));
     let shift_bits = if hd.shift == 0.0 { 0u32 } else { hd.shift.to_bits() };
     let mut h = DefaultHasher::new();
     0u8.hash(&mut h);
     hash_env(p, &mut h);
     (
-        (icons_ver, project_key),
+        project_key,
         (section.id.as_str(), section.name.as_str(), collapsed, collapsed.then_some(count)),
         (status, hidden_sec, s.settings.new_navigation.show_count),
         (section.id == sec::model::GROUP).then(|| crate::start_location::no_project(s)),
@@ -265,7 +253,7 @@ pub(super) fn header(s: &App, p: &Pal, section: &Section, tabs: &[usize], hidden
                 None => end_slot(p, status, false),
             };
             let end = section_head::tail(slot);
-            let avatar = group.then(|| group_avatar(s, p, section, project));
+            let avatar = group.then(|| group_avatar(p));
             let (wash, ring) = target_tint(p, hd.direct, hd.member).unwrap_or((Color::TRANSPARENT, 0.0));
             let head = head.pl(section_head::PAD_START).pr(section_head::PAD_END).gap(section_head::GAP)
                 .children(avatar).child(label).children(section_head::folded_count(s, p, collapsed, count)).child(el().grow(1.0))

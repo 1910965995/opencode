@@ -56,10 +56,6 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
         }
         _ => (None, None),
     };
-    let icons_ver = matches!(heading, SectionHeading::Project { project_id: Some(_), .. }).then(|| {
-        let _ = &*s.appearance_state.icons;
-        (rune::Tracked::id(&s.appearance_state.icons), rune::Tracked::version(&s.appearance_state.icons))
-    });
     let has_marks = !sec.unread.is_empty();
     let projectless = matches!(heading, SectionHeading::Project { project_id: None, .. }) && crate::start_location::no_project(s);
     // Recent can be cleared out in one go: each session comes back on its next reply.
@@ -74,17 +70,13 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
     let hdr_ver = {
         use std::hash::{DefaultHasher, Hash, Hasher};
         fn hash_proj(h: &mut DefaultHasher, pr: Option<&Project>) {
-            pr.map(|x| {
-                (x.id.as_str(), x.name.as_str(), x.directory.as_str(), x.icon.source(&x.id), x.icon.color.as_str())
-            })
-            .hash(h);
+            pr.map(|x| (x.id.as_str(), x.name.as_str(), x.directory.as_str())).hash(h);
         }
         let mut h = DefaultHasher::new();
         (
             (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp()),
             opencode_i18n::locale().id(),
             opencode_ui::scroller::device_scale().to_bits(),
-            icons_ver,
             (sec.id.as_str(), sec.collapsible, sec.collapsed, sec.running, sec.hidden_mark.map(|m| m as u8)),
             (sec.hidden_sessions.len(), sec.rows.len()),
             projectless,
@@ -139,8 +131,8 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
         // avatar or server icon, followed by title.
         let tray = matches!(heading, SectionHeading::Running);
         let leading = match heading {
-            SectionHeading::Project { project_id: Some(_), name, .. } => {
-                Some(section_head::project_badge_slot(crate::icons::badge(s, p, proj, name)))
+            SectionHeading::Project { project_id: Some(_), .. } => {
+                Some(section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted)))
             }
             SectionHeading::Project { project_id: None, .. } if projectless => {
                 Some(section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted)))

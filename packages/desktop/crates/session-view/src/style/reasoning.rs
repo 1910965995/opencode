@@ -32,6 +32,36 @@ pub(crate) fn thought_font() -> TextStyle {
 const THOUGHT_RUN_GAP: f32 = 12.0;
 /// Empty vertical overhang on each side of a 16 pt line inside a 28 pt disclosure trigger.
 pub(crate) const TRIGGER_INSET: f32 = 6.0;
+/// Expanded thought bodies scroll inside a panel capped to a third of the conversation viewport
+/// (`timeline-area`), like cc-haha's bounded `ThinkingBlock` (`max-h-[8.75rem]` + `overflow-y-auto`),
+/// so opening a long thought never takes over the whole timeline.
+const THOUGHT_MAX_HEIGHT_FRAC: f32 = 1.0 / 3.0;
+/// Quantizes the viewport read so resizing the window only rebuilds open thoughts in coarse steps.
+const THOUGHT_VIEWPORT_BUCKET: f32 = 6.0;
+/// Max expanded-body height before the timeline has laid out its viewport (about a third of a
+/// typical chat pane), and the floor on very small windows.
+const THOUGHT_MAX_HEIGHT_FALLBACK: f32 = 240.0;
+const THOUGHT_MAX_HEIGHT_FLOOR: f32 = 96.0;
+
+/// Maximum height (points) of an expanded thought's scroll panel: roughly one third of the
+/// conversation viewport's laid-out height. Reading the `timeline-area` rect through
+/// `rune::memo::layout_with` subscribes the enclosing row memo so the cap follows window resizes.
+pub(super) fn thought_max_height() -> f32 {
+    let bucket = |r: [f32; 4]| -> u32 {
+        let h = r[3];
+        if h.is_finite() && h > 0.0 {
+            (h / THOUGHT_VIEWPORT_BUCKET).round().max(1.0) as u32
+        } else {
+            0
+        }
+    };
+    let max_h = rune::memo::layout_with("timeline-area", bucket)
+        .filter(|&b| b > 0)
+        .map_or(THOUGHT_MAX_HEIGHT_FALLBACK, |b| {
+            b as f32 * THOUGHT_VIEWPORT_BUCKET * THOUGHT_MAX_HEIGHT_FRAC
+        });
+    max_h.max(THOUGHT_MAX_HEIGHT_FLOOR)
+}
 
 /// One thought of a row of thoughts ([`reasoning`]): its words, and whether the model is still
 /// writing it.
@@ -544,12 +574,33 @@ fn reasoning_body_inner(s: &dyn ops::ReasoningOps, p: &Pal, a: ReasoningBodyArgs
     };
     let trim = last_trim.get();
     let body = if trim > 0.0 { body.mb(-trim) } else { body };
+    let body = thought_scroll(p, key, body);
     let section = s.collapse_section(
         p,
         body,
         CollapseArgs { key: key.to_owned(), default_open, fold_row, hold, hint },
     );
     outline::finish_reasoning_body(section, top_offset, closing)
+}
+
+/// Bounds an expanded thought body to [`thought_max_height`] and scrolls the overflow with an
+/// edge fade and auto-hide overlay bar, like cc-haha's expanded `ThinkingBlock` panel.
+#[inline(never)]
+fn thought_scroll(p: &Pal, key: &str, body: El) -> El {
+    let viewport = col()
+        .w_full()
+        .max_h(thought_max_height())
+        .shrink()
+        .min_h(0.0)
+        .focusable(true)
+        .tab_index(-1)
+        .no_focus_ring()
+        .role("group")
+        .label_static(opencode_i18n::t!("ui.message.thought"))
+        .scroll_edge_fade(16.0);
+    crate::scroller::scroller(format!("thought-scroll:{key}"))
+        .bar(crate::scroller::Bar::ScrollView)
+        .build::<()>(p, viewport, body)
 }
 
 /// Attempts to render a live streaming reasoning part as a memoized settled prefix plus an active

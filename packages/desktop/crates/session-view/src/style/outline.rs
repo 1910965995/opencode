@@ -7,9 +7,9 @@ use rune::{El, col, el, row, text};
 use rune_kit::Markdown;
 
 use super::{
-    CODE_LINK, CodeLinks, HOVER_FADE, TRIGGER_INSET, ThoughtPart, UI, arrow, content_w, hover_none,
-    markdown_style, mix_table_fmt_epoch,
-    reasoning::{THOUGHT, thought_font, thought_height_hint_streaming},
+    CODE_LINK, CodeLinks, HOVER_FADE, NESTED_GAP, TRIGGER_INSET, ThoughtPart, UI, arrow, content_w,
+    hover_none, markdown_style, mix_table_fmt_epoch,
+    reasoning::{THOUGHT, thought_font, thought_height_hint_streaming, thought_max_height},
     thought_height_hint,
 };
 use crate::focus::FocusExt;
@@ -68,10 +68,15 @@ pub(super) fn reasoning_header_meta(
         .flatten();
     let hint = if !open {
         0.0
-    } else if streaming || parts.iter().any(|part| part.streaming) {
-        thought_height_hint_streaming(parts)
     } else {
-        thought_height_hint(parts)
+        let estimated = if streaming || parts.iter().any(|part| part.streaming) {
+            thought_height_hint_streaming(parts)
+        } else {
+            thought_height_hint(parts)
+        };
+        // The expanded body scrolls inside a panel capped at a third of the chat viewport; keep
+        // the collapse-sweep hint within that real height (plus the nested gap and bottom inset).
+        estimated.min(thought_max_height() + NESTED_GAP + TRIGGER_INSET)
     };
     ReasoningHeaderMeta {
         has_details,

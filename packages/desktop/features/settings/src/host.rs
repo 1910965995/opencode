@@ -20,8 +20,7 @@ use opencode_kit::model::{Project, SessionInfo};
 use opencode_kit::servers::ServerKey;
 use opencode_servers::health::Health;
 use opencode_kit::wire_error::WireError;
-use rune::{El, Tx, el, icon};
-use rune_theme_opencode::icons as ic;
+use rune::{El, Tx, el};
 use opencode_ui::palette::Pal;
 use opencode_kit::model::Model;
 
@@ -314,12 +313,6 @@ pub trait SettingsHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback +
     }
     fn clear_project_notifications(&mut self, _project: &Project, _tx: &mut Tx) {}
     fn open_project_dialog(&mut self, _tx: &mut Tx) {}
-    fn project_badge(&self, p: &Pal, _project: Option<&Project>, _label: &str) -> El {
-        icon(&ic::FOLDER, 16.0).color(p.icon_muted)
-    }
-    fn project_avatar_image(&self, p: &Pal, _project: &Project, size: f32) -> El {
-        el().size(size, size).center().child(icon(&ic::FOLDER, 16.0).color(p.icon_muted))
-    }
     fn reveal_label(&self) -> &'static str {
         if cfg!(target_os = "macos") {
             opencode_i18n::t!("session.header.reveal.finder")

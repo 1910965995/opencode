@@ -111,17 +111,6 @@ pub trait NarrowHost: opencode_kernel::AppEnv {
     fn narrow_tabs(&self) -> Vec<NarrowTab> {
         Vec::new()
     }
-    /// Renders the 16 pt project avatar badge for non-draft tab `uid`.
-    fn tab_avatar(&self, p: &Pal, uid: &str) -> El {
-        let _ = (p, uid);
-        rune::el()
-    }
-    /// Resolves both the descriptor and rendered 16 pt avatar of tab `uid` in a single lookup.
-    fn narrow_tab_with_avatar(&self, p: &Pal, uid: &str) -> Option<(NarrowTab, Option<El>)> {
-        let tab = self.narrow_tab(uid)?;
-        let avatar = (!tab.is_draft).then(|| self.tab_avatar(p, &tab.uid));
-        Some((tab, avatar))
-    }
 
     /// Every plugin-contributed narrow view offered for the routed session (`PanelSpec.mobile`).
     fn narrow_views(&self) -> Vec<NarrowView> {

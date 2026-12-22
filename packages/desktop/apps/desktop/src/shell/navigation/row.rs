@@ -6,7 +6,7 @@ use opencode_i18n::t;
 use opencode_ui::focus::FocusExt;
 use opencode_ui::palette::Pal;
 use opencode_ui::virtual_key::{format_u64, with_prefixed_key, with_stack_key_parts};
-use rune::{Color, El, GrowthSpec, TextStyle, Tx, col, el, icon, row, text};
+use rune::{Color, El, GrowthSpec, Tx, col, el, icon, row, text};
 use rune_theme_opencode::icons as ic;
 
 use super::row_actions::{ArchiveAction, ROW_END_PAD, STATUS_OVERHANG, actions_clear, inline_actions, open_session_menu, visible_action_count};
@@ -24,8 +24,8 @@ mod pinned;
 
 pub(crate) use design::{Design, LINE_GAP, Shown, TWO_LINE_H, slot_age_el, slot_age_width};
 pub(crate) use pinned::{PinActions, PinDetails, PinTitle};
-use items::{SUB_META, session_project, status_mark};
-use nesting::{Nesting, guides, nesting_of, row_start, stem};
+use items::{SUB_META, status_mark};
+use nesting::{guides, row_start};
 
 /// Side tabs' rows sit 3 pt apart (`SLOT_H`, `sections/model.rs`); Recent's match.
 pub(super) const ROW_GAP: f32 = 3.0;
@@ -53,12 +53,11 @@ pub(super) fn render_row(
             if sr.more.is_empty() {
                 row_el
             } else {
-                let nesting = nesting_of(Design::of(shown, under_project, under_server), under_project);
                 let mut stack = col().w_full().gap(ROW_GAP).child(row_el);
                 // push_node appends these as it returns from each subtree, deepest first.
                 for (i, more) in sr.more.iter().enumerate() {
                     let next = sr.more.get(i + 1).map(|m| m.depth).or(next_depth).unwrap_or(0);
-                    stack = stack.child(render_subagent_more(p, nesting, more, next));
+                    stack = stack.child(render_subagent_more(p, more, next));
                 }
                 stack
             }
@@ -194,7 +193,7 @@ fn subagent_toggle(p: &Pal, sr: &SessionRow, view: SubagentView) -> El {
             .mirror_in_rtl())
 }
 
-fn render_subagent_more(p: &Pal, nesting: Nesting, more: &SubagentMore, next_depth: usize) -> El {
+fn render_subagent_more(p: &Pal, more: &SubagentMore, next_depth: usize) -> El {
     let mut depth_buf = [0u8; 20];
     let depth = format_u64(more.depth as u64, &mut depth_buf);
     let ver = {
@@ -204,14 +203,14 @@ fn render_subagent_more(p: &Pal, nesting: Nesting, more: &SubagentMore, next_dep
             (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp()),
             opencode_i18n::locale().id(),
             session_view::scroller::device_scale().to_bits(),
-            (nesting as u8, more.parent_key.as_str(), more.parent_uid.as_str(), more.count, more.depth, more.expanded, next_depth),
+            (more.parent_key.as_str(), more.parent_uid.as_str(), more.count, more.depth, more.expanded, next_depth),
         )
             .hash(&mut h);
         h.finish()
     };
     with_stack_key_parts(&["nav-sub-more-wrap-", more.parent_uid.as_str(), "-", depth], |wrap_key| {
         rune::memo(wrap_key, ver, || {
-            let start = row_start(nesting, more.depth);
+            let start = row_start(more.depth);
             let label = if more.expanded { t!("ui.common.showLess").to_owned() } else { t!("navigation.subagents.viewAll", count = more.count) };
             let btn_key = more.element_key();
             let parent_key = more.parent_key.clone();
@@ -226,7 +225,7 @@ fn render_subagent_more(p: &Pal, nesting: Nesting, more: &SubagentMore, next_dep
                         })
                         .child(fade(text(label).font(UI_MED).color(p.faint), UI_MED)),
                 )
-                .children(guides(p, nesting, more.depth, next_depth, 6.0))
+                .children(guides(p, more.depth, next_depth, 6.0))
         })
     })
 }
@@ -248,9 +247,6 @@ fn render_session_row(
 ) -> El {
     let info = &sr.session;
     let design = Design::of(shown, under_project, under_server);
-    let nesting = nesting_of(design, under_project);
-    // Subagents nest under their parent's tile instead of repeating it.
-    let tile = design.tile() && !under_project && sr.depth == 0;
     let stacked = design.two_line() || sr.hidden_until_reply;
     let target_mark = Target::on(&info.server, &info.id, Spot::Row);
     let marked = s.kernel.slots.get(&crate::session_menu::MENUS).on.as_ref() == Some(&target_mark);
@@ -261,10 +257,6 @@ fn render_session_row(
     });
     let hover_none = session_view::style::hover_none();
     let age = design.shows_time().then(|| AgeBucket::of(s.now_minute_ms(), info.activity));
-    let project_ref = tile.then(|| session_project(s, sr)).flatten();
-    let project_key = project_ref
-        .as_deref()
-        .map(|pr| (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str(), pr.icon.source(&pr.id), pr.icon.color.as_str()));
     let server_label = design.shows_server().then(|| items::server_name(s, servers, &info.server));
     // Read `PIN_DRAG` outside the row's `rune::memo` so the sidebar region subscribes to it; the
     // row's drag offset and lifted flag join `row_ver` so only rows whose place changes rebuild.
@@ -284,9 +276,8 @@ fn render_session_row(
             opencode_i18n::locale().id(),
             session_view::scroller::device_scale().to_bits(),
             hover_none,
-            (rune::Tracked::id(&s.appearance_state.icons), rune::Tracked::version(&s.appearance_state.icons)),
             (&*info.key, &*info.uid, info.server.as_str(), info.id.as_str(), info.parent_id.as_deref(), &*info.title),
-            (&*info.directory, info.project_id.as_deref(), &*info.project_name, project_key),
+            (&*info.directory, info.project_id.as_deref(), &*info.project_name),
             (info.running_children, info.status, info.activity, info.archived, info.hidden),
             (sr.status, sr.depth, sr.subagents, sr.pinned, selected, sr.archived, sr.hidden_until_reply, ArchiveAction::for_row(sr)),
             (drag_offset.to_bits(), drag_lifted),
@@ -410,9 +401,6 @@ fn render_session_row(
             let line2 = design.second_line(p, &info.project_name, server_label.as_deref(), age_label.as_deref(), meta);
             let hidden = sr.hidden_until_reply.then(|| fade(text(t!("navigation.archived.hidden")).font(SUB_META).color(p.faint), SUB_META));
             let stack = col().grow(1.0).shrink().min_w(0.0).gap(design.line_gap()).child(line1).children(line2).children(hidden);
-            let leading = tile.then(|| {
-                el().key("avatar").size(16.0, 16.0).center().child(crate::icons::badge(s, p, project_ref.as_deref(), &info.project_name))
-            });
 
             let sel_press = format!("nav:{}", sr.session.key);
             let sel_ctx = sel_press.clone();
@@ -425,12 +413,11 @@ fn render_session_row(
                 .position_in_set(pos, size)
                 .w_full()
                 .min_h(h)
-                .pl(row_start(nesting, sr.depth))
+                .pl(row_start(sr.depth))
                 .pr(end_pad)
                 .pt(if stacked { 6.0 } else { 0.0 })
                 .pb(if stacked { design.pad_bottom() } else { 0.0 })
                 .gap(design.gap());
-            // Two-line rows hang their tile, time and status from the first line.
             let row_el = if stacked { row_el.items_start() } else { row_el.center_y() };
             let row_el = row_el
                 .radius(6.0)
@@ -465,7 +452,6 @@ fn render_session_row(
                     }
                     open_session_menu(s, &srv_menu, &id_menu, &uid_menu, act_menu, pinned, archived, archive_action, press, tx);
                 })
-                .children(leading)
                 .child(stack)
                 .children(heard.map(|tab| crate::view::sidebar::pins::speaker_mark(p, tab)))
                 .children(sr.subagents.map(|view| subagent_toggle(p, sr, view)));
@@ -485,27 +471,13 @@ fn render_session_row(
         })
     });
 
-    let has_child_next = next_depth.is_some_and(|d| d > sr.depth);
-    // Start the parent stem 2 pt below the project tile the children nest under and pin it to the
-    // row's bottom edge so it connects down to the first child without crossing text. Rows without
-    // a tile draw no stem; the guide starts cleanly at the first child row.
-    let stem_top = match nesting {
-        _ if !has_child_next => None,
-        // The 16 pt tile, centred on a single-line row or on a stacked row's first line.
-        Nesting::Compact => Some(if stacked { 6.0 } else { (h - 16.0) * 0.5 } + 16.0 + 2.0),
-        // The 14 pt tile at the start of the second line.
-        Nesting::Named => Some(6.0 + 16.0 + design.line_gap() + 1.0 + 14.0 + 2.0),
-        Nesting::Iconless => None,
-    };
-
-    if sr.depth == 0 && stem_top.is_none() {
+    if sr.depth == 0 {
         return row_el;
     }
     let next = sr.more.first().map(|m| m.depth).or(next_depth).unwrap_or(0);
     el().w_full()
         .child(row_el)
-        .children(guides(p, nesting, sr.depth, next, if stacked { 8.0 } else { 6.0 }))
-        .children(stem_top.map(|top| stem(p, nesting, sr.depth, top)))
+        .children(guides(p, sr.depth, next, if stacked { 8.0 } else { 6.0 }))
 }
 /// A pinned row reorders by dragging (`pin_drag.rs`): it reports where it lays out, follows the
 /// pointer above its neighbours while lifted, and steps aside as another passes it.

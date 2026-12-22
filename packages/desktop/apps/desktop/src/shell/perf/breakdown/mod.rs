@@ -167,7 +167,6 @@ pub(super) fn collect(app: &App, now: Instant, has_rune_rewind: bool) -> Breakdo
     push("app.ui.terminal_fonts", opencode_ui::terminal_font::interned_bytes());
     push("app.ui.themes", opencode_ui::themes::estimated_bytes());
     push("app.i18n", opencode_i18n::estimated_bytes());
-    push("app.project_icons", Tracked::untracked(&app.appearance_state.icons).estimated_bytes(&mut seen_bytes));
     push("app.diagrams", Tracked::untracked(&app.timeline_fx.diagram).estimated_bytes());
     push("app.turn_diffs", Tracked::untracked(&app.turn_diffs).estimated_bytes());
     push("app.context_windows", Tracked::untracked(&app.context_windows).estimated_bytes_dedup(&mut seen_bytes));

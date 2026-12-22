@@ -368,11 +368,6 @@ pub(super) fn item<'a>(
     // `next_is_active` does not alter this tab's `Place` or `El` subtree.
     let prev_is_active = !ctx.vertical && index > 0 && ctx.active_index == Some(index - 1);
     let prev_id = (!ctx.vertical && index > 0).then(|| nav_ids[index - 1].as_str());
-    let show_badge = !draft && (!hide_avatar || (show_hints && shortcut.is_some()));
-    let project_key = show_badge.then_some(face.project).flatten().map(|pr| {
-        (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str(), pr.icon.source(&pr.id), pr.icon.color.as_str())
-    });
-    let fallback_name = (show_badge && face.project.is_none()).then(|| opencode_kit::path::basename(face.dir));
     let editing_field = if ctx.renaming_any {
         let target = Target::on(&t.server, &t.id, Spot::Tab);
         crate::session_menu_view::field(s, p, &target, UI_MED)
@@ -438,8 +433,8 @@ pub(super) fn item<'a>(
                 prev_id,
                 slot_breaks,
             ),
-            (ctx.pal_key, ctx.icons_ver, ctx.scale_bits, ctx.locale_id),
-            (draft, hide_avatar, shortcut, show_hints, project_key, fallback_name),
+            (ctx.pal_key, ctx.scale_bits, ctx.locale_id),
+            (draft, hide_avatar, shortcut, show_hints),
             (switching, spring.map(|sp| (sp.duration.to_bits(), sp.bounce.to_bits()))),
             (sel_on, sel_mod, ctx.sel_active, ctx.can_tear, ctx.touch_controls, ctx.hover_none),
             label_overlay.as_ref().map(|(lbl, _, _, _, active_pill, max_w)| (lbl.as_str(), *active_pill, max_w.to_bits())),
@@ -450,11 +445,8 @@ pub(super) fn item<'a>(
     let av = (!draft || (show_hints && shortcut.is_some())).then(|| {
         let av_ver = (
             ctx.pal_key,
-            ctx.icons_ver,
             ctx.scale_bits,
             (draft, hide_avatar, draft && is_active, shortcut, show_hints),
-            project_key,
-            fallback_name,
             heard,
         );
         with_stack_key_parts(&["tab-av-", strip_key, "-", uid], |av_key| {
@@ -464,11 +456,8 @@ pub(super) fn item<'a>(
                     (true, _) => icon(&DRAFT_PENCIL, 16.0).color(if is_active { p.icon } else { p.icon_muted }),
                     // Its slot stays, empty (`[data-avatar="hidden"]`'s `visibility: hidden`, `tab-nav.css:466`),
                     // unless Mod is held on a `1..=9` tab so its shortcut keycap appears in place.
-                    (false, true) if !(show_hints && shortcut.is_some()) => el().size(16.0, 16.0),
-                    (false, _) => {
-                        let name = face.project.map_or_else(|| opencode_kit::path::basename(face.dir), |pr| pr.name.as_str());
-                        crate::icons::tab_badge(s, p, face.project, name, shortcut, show_hints)
-                    }
+                    (false, _) if show_hints && shortcut.is_some() => crate::icons::shortcut_badge(p, shortcut.unwrap_or(1)),
+                    (false, _) => el().size(16.0, 16.0),
                 };
                 // While you hear one of its pages, the speaker takes the avatar's 16 pt place inside
                 // the pill, where the strip already lays the title out around it.

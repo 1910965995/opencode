@@ -84,15 +84,11 @@ fn open_tab_menu(host: &mut dyn NarrowHost, uid: &str, press: PointerPress, tx: 
 /// hover overlay while its drawer is open.
 pub fn trigger<H: NarrowHost + 'static>(s: &H, p: &Pal) -> El {
     let current = s.current_tab_uid();
-    let (tab, avatar) = match current.as_deref().and_then(|uid| s.narrow_tab_with_avatar(p, uid)) {
-        Some((tab, avatar)) => (Some(tab), avatar),
-        None => (None, None),
-    };
-    let lead = match (&tab, avatar) {
-        (None, _) => icon(&SESSIONS_STACK, 16.0).color(p.icon),
-        (Some(t), _) if t.is_draft => icon(&ic::EDIT, 16.0).color(p.icon),
-        (Some(_), Some(avatar)) => avatar,
-        (Some(t), None) => s.tab_avatar(p, &t.uid),
+    let tab = current.as_deref().and_then(|uid| s.narrow_tab(uid));
+    let lead = match &tab {
+        None => Some(icon(&SESSIONS_STACK, 16.0).color(p.icon)),
+        Some(t) if t.is_draft => Some(icon(&ic::EDIT, 16.0).color(p.icon)),
+        Some(_) => None,
     };
     let title = match &tab {
         None if s.home_shown() => t!("home.title").to_owned(),
@@ -118,7 +114,7 @@ pub fn trigger<H: NarrowHost + 'static>(s: &H, p: &Pal) -> El {
         .no_window_drag()
         .on_press(|s: &mut H, tx: &mut Tx| toggle_tabs_drawer(s, tx))
         .children(open.then(|| wash(p.hover, 6.0)))
-        .child(row().key("avatar").size(16.0, 16.0).center().child(lead))
+        .children(lead.map(|lead| row().key("avatar").size(16.0, 16.0).center().child(lead)))
         .child(text(title).key("title").font(ROW).color(p.text).truncate().grow(1.0).shrink().min_w(0.0))
         .children(busy.then(|| activity_ring(p)))
         .child(text(s.tab_count().to_string()).key("count").font(ROW).color(p.muted));
@@ -333,7 +329,7 @@ fn button(key: &str, washed: Option<rune::Color>, glyph: &'static rune::Icon, si
 fn tab_row(s: &dyn NarrowHost, p: &Pal, t: &NarrowTab, current: Option<&str>, ops: &dyn TabsOps) -> El {
     let uid = t.uid.clone();
     let active = current == Some(uid.as_str());
-    let lead = if t.is_draft { icon(&ic::EDIT, 16.0).color(p.icon) } else { s.tab_avatar(p, &uid) };
+    let lead = t.is_draft.then(|| icon(&ic::EDIT, 16.0).color(p.icon));
     // Mixed servers' tabs, in strip order, with no server badge (`TitlebarTabStrip`).
     let title = t.title.clone();
     let status = t.status.filter(|_| !active);
@@ -370,7 +366,7 @@ fn tab_row(s: &dyn NarrowHost, p: &Pal, t: &NarrowTab, current: Option<&str>, op
         row_uid,
     )
         .children(active.then(|| wash(p.pressed, 6.0)))
-        .child(row().size(16.0, 16.0).center().child(lead))
+        .children(lead.map(|lead| row().size(16.0, 16.0).center().child(lead)))
         .child(
             text(title)
                 .key("title")

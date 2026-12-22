@@ -47,7 +47,6 @@ mod ops {
         fn menu_footer(&self, p: &Pal, menu: &Menu) -> Vec<El>;
         fn app_icon(&self, p: &Pal, id: &str) -> Option<El>;
         fn status_indicator(&self, p: &Pal, indicator: Indicator) -> El;
-        fn project_badge(&self, p: &Pal, dir: &str) -> Option<El>;
     }
 
     const _: Option<&dyn ViewOps> = None;
@@ -103,9 +102,6 @@ mod ops {
         }
         fn status_indicator(&self, p: &Pal, indicator: Indicator) -> El {
             PopupHost::status_indicator(self, p, indicator)
-        }
-        fn project_badge(&self, p: &Pal, dir: &str) -> Option<El> {
-            PopupHost::project_badge(self, p, dir)
         }
     }
 }
@@ -434,7 +430,6 @@ fn build_ops(
         &inner::BuildHooks {
             app_icon: &|id| s.and_then(|host| host.app_icon(p, id)),
             status_indicator: &|ind| s.map(|host| host.status_indicator(p, ind)),
-            project_badge: &|dir| s.and_then(|host| host.project_badge(p, dir)),
             item_row: &|look, opt, n| (h.item_row)(p, look, opt, level, n),
             sub_row: &|look, opt, n| (h.sub_row)(p, look, opt, level, n),
         },

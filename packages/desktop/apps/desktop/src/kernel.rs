@@ -142,7 +142,6 @@ macro_rules! delegate_app_host_methods {
     (@one project) => { fn project(&self, id: &str) -> Option<&opencode_kit::model::Project> { crate::App::project(self, id) } };
     (@one project_for_session) => { fn project_for_session(&self, session: &opencode_kit::model::SessionInfo) -> Option<&opencode_kit::model::Project> { crate::App::project_for_session(self, session) } };
     (@one project_navigation) => { fn project_navigation(&self) -> bool { crate::App::project_navigation(self) } };
-    (@one project_badge) => { fn project_badge(&self, p: &session_view::palette::Pal, project: Option<&opencode_kit::model::Project>, name: &str) -> rune::El { crate::icons::badge(self, p, project, name) } };
     (@one list_worktrees) => { fn list_worktrees(&mut self, project_id: &str) { crate::App::list_worktrees(self, project_id); } };
     (@one composer) => {
         fn composer(&self) -> &rune::TextEdit { &self.composer }
@@ -433,15 +432,6 @@ fn register_core_systems(b: &mut KernelBuilder<App>) {
     b.schedule(stage::INGEST_SERVERS, "launch.trace", |_, _, tx| { crate::launch::trace::poll(tx); false })
         .after("launch.poll");
 
-    // A project's image the icon worker found (or lost): the tiles that read the icons draw again.
-    b.schedule(stage::INGEST_LOCAL, "appearance.icons", |s, _, _| {
-        if rune::Tracked::untracked(&s.appearance_state.icons).take_found() {
-            rune::Tracked::touch(&s.appearance_state.icons);
-            true
-        } else {
-            false
-        }
-    });
     b.schedule(stage::INGEST_LOCAL, "knobs.sync", |s, _, tx| crate::knobs::sync(s, tx));
     crate::glitch::register(b);
     // Precaution: `egg.poll` reads `reduced_motion`, which `appearance.poll` updates.

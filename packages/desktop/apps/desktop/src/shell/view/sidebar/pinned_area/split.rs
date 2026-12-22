@@ -150,7 +150,6 @@ pub(super) fn vertical(s: &App, p: &Pal, divider: bool) -> Option<El> {
 #[derive(Clone, Copy)]
 struct VerticalPinCtx<'a> {
     pal_key: (usize, u64, bool, bool, bool, u16),
-    icons_ver: (u64, u64),
     scale_bits: u32,
     locale_id: &'static str,
     rtl: bool,
@@ -177,8 +176,6 @@ fn vertical_slot(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Vertical
 #[cfg_attr(all(target_arch = "wasm32", rune_wasm_split), inline(never))]
 pub(super) fn vertical_with_nav(s: &App, p: &Pal, divider: bool, nav_order: &[&str]) -> Option<El> {
     let items = pins::visible_items(s);
-    // Keep enclosing `sidebar-list` subscribed to async project-icon loads even on per-row hits.
-    let _ = &*s.appearance_state.icons;
     let nav = &s.settings.new_navigation;
     let menus = s.kernel.slots.get(&crate::session_menu::MENUS);
     let drag = s.kernel.slots.get(&pin_drag::PIN_DRAG);
@@ -189,10 +186,6 @@ pub(super) fn vertical_with_nav(s: &App, p: &Pal, divider: bool, nav_order: &[&s
     let marks = if collapsed { None } else { pins::marks_for_items(s, &items) };
     let ctx = VerticalPinCtx {
         pal_key: (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp()),
-        icons_ver: (
-            rune::Tracked::id(&s.appearance_state.icons),
-            rune::Tracked::version(&s.appearance_state.icons),
-        ),
         scale_bits: session_view::scroller::device_scale().to_bits(),
         locale_id: opencode_i18n::locale().id(),
         rtl: opencode_i18n::direction() == opencode_i18n::Direction::Rtl,
@@ -318,13 +311,10 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
     let panel_controls =
         d.active && !s.narrow() && s.nav_surface() == crate::tabs::actions::NavSurface::Tabs;
     let details = PinDetails::of(s, &r.server, &r.session_id, d.project.map(|pr| pr.name.as_str()), ctx.recent, ctx.actions.contains(&RowAction::HideUntilReply));
-    // The project's tile leads the row unless its name is shown, as on every other row; a
-    // shortcut hint still takes the tile's place.
-    let leads = details.design.tile() || (ctx.show_hints && d.shortcut.is_some());
+    let leads = ctx.show_hints && d.shortcut.is_some();
     let build_row = |editing: Option<El>| {
         let not_editing = editing.is_none();
         let show_draft = has_draft && not_editing;
-        let avatar = crate::icons::tab_badge(s, p, d.project, &d.title, d.shortcut, ctx.show_hints);
         let mark = match d.status {
             Some(TabItemStatus::Busy) => Some(session_view::style::tab_busy_glyph(&crate::palette::kit(p), 14.0)),
             _ if d.muted => Some(super::super::pins::muted_mark(p)),
@@ -373,7 +363,7 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
                 }
                 open_pin_menu(s, &pin_ctx, true, press, tx);
             })
-            .children(leads.then(|| el().size(16.0, 16.0).center().child(avatar)));
+            .children(leads.then(|| el().size(16.0, 16.0).center().child(crate::icons::shortcut_badge(p, d.shortcut.unwrap_or(1)))));
         if d.muted || show_draft {
             item = item.description(super::super::pins::row_description(d.status, d.muted, show_draft));
         }
@@ -392,12 +382,9 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
             build_row(Some(field)).key(k)
         });
     }
-    let project_key = d.project.map(|pr| {
-        (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str(), pr.icon.source(&pr.id), pr.icon.color.as_str())
-    });
     let mut h = DefaultHasher::new();
     (
-        (ctx.pal_key, ctx.icons_ver, ctx.scale_bits, ctx.locale_id),
+        (ctx.pal_key, ctx.scale_bits, ctx.locale_id),
         (
             r.server.as_str(),
             r.session_id.as_str(),
@@ -411,7 +398,7 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
             d.shortcut,
             ctx.show_hints,
         ),
-        (d.title.as_str(), project_key, drag_offset.to_bits(), drag_lifted),
+        (d.title.as_str(), drag_offset.to_bits(), drag_lifted),
         (&details, leads, ctx.hover_none, ctx.actions),
     )
         .hash(&mut h);
@@ -425,10 +412,12 @@ fn horizontal_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], show_hin
     let has_draft = super::super::pins::session_has_draft(s, &r.server, &r.session_id, d.active);
     let target = Target::on(&r.server, &r.session_id, Spot::Row);
     let marked = s.kernel.slots.get(&crate::session_menu::MENUS).on.as_ref() == Some(&target);
-    let avatar = if d.status == Some(TabItemStatus::Busy) && !show_hints {
+    let face = if show_hints && d.shortcut.is_some() {
+        crate::icons::shortcut_badge(p, d.shortcut.unwrap_or(1))
+    } else if d.status == Some(TabItemStatus::Busy) {
         session_view::style::tab_busy_glyph(&crate::palette::kit(p), 14.0)
     } else {
-        crate::icons::tab_badge(s, p, d.project, &d.title, d.shortcut, show_hints)
+        el().size(16.0, 16.0)
     };
     let dot = match d.status {
         Some(TabItemStatus::Attention) => Some(Dot::Attention),
@@ -436,17 +425,9 @@ fn horizontal_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], show_hin
         Some(TabItemStatus::Failed) if !d.active && !d.muted => Some(Dot::Failed),
         _ => None,
     };
-    let mut lead = if let Some(dot) = dot {
-        // `El::cutout_circle` is physical (not mirrored in RTL), while `.pin(..., Some(-3.0), ...)`
-        // mirrors to the start edge in RTL, so place the hole at physical `[0.0, 0.0]` in RTL.
-        let cut_x = if opencode_i18n::direction() == opencode_i18n::Direction::Rtl { 0.0 } else { 16.0 };
-        let mark = el().key("mark").size(16.0, 16.0).center().cutout_circle([cut_x, 0.0], 4.0, 5.0).child(avatar);
-        el().size(16.0, 16.0).center().child(mark).child(
-            el().key("dot").pin(None, Some(-3.0), Some(-3.0), None).size(DOT_BADGE, DOT_BADGE).radius(DOT_BADGE / 2.0).fill(dot_color(p, dot)).a11y_hidden(),
-        )
-    } else {
-        el().size(16.0, 16.0).center().child(avatar)
-    };
+    let mut lead = el().size(16.0, 16.0).center().child(face).children(dot.map(|dot| {
+        el().key("dot").pin(None, Some(-3.0), Some(-3.0), None).size(DOT_BADGE, DOT_BADGE).radius(DOT_BADGE / 2.0).fill(dot_color(p, dot)).a11y_hidden()
+    }));
     if has_draft {
         lead = lead.child(super::super::pins::corner_draft_badge(p).pin(None, None, Some(-4.0), Some(-3.0)));
     }

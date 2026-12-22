@@ -8,7 +8,7 @@ use opencode_ui::style::UI;
 use rune::{Color, Direction, El, PointerEvent, Spring, Transition, Tx, col, icon, row};
 use rune_theme_opencode::{file_icons, icons as ic};
 
-use super::parts::{command_keys, project_of, row_button, session_parts};
+use super::parts::{command_keys, row_button, session_parts};
 use super::snippet::{LINE_H, SNIPPET_GAP, SNIPPET_H, SNIPPET_PAD, SnippetQuery, snippet, snippet_line};
 use super::{entry_height, hides_session_description, highlighted, stacked, width_in};
 use crate::entries::{Action, Entry};
@@ -65,21 +65,21 @@ fn entry_row_shell(
 ) -> El {
     let sw = s.switcher();
     let (lead, trailing) = match &e.action {
-        Action::Session(id) => session_parts(s, p, e, id, s.project(&e.project), None),
+        Action::Session(id) => (None, session_parts(s, p, e, id, None)),
         Action::RemoteSession { server, id } => {
             let remote = sw.remotes.iter().find(|r| r.server == *server);
-            session_parts(s, p, e, id, remote.and_then(|r| r.project(&e.project)), remote.and_then(|r| r.session(id)))
+            (None, session_parts(s, p, e, id, remote.and_then(|r| r.session(id))))
         }
-        // A project's avatar, as its sessions show it (`SessionTabAvatarView`), plus a check when active in the picker.
+        // A check when active in the picker.
         Action::Project { server, id, .. } => (
-            Some(s.session_avatar(p, project_of(s, server, &e.project), &e.title, false, false)),
+            None,
             (crate::scope::picking(s) && crate::scope::is_checked(s, server, id)).then(|| (icon(&ic::CHECK, 16.0).color(p.icon_muted).key("check"), 16.0)),
         ),
         Action::AllProjects => (
             Some(icon(&ic::FOLDER, 16.0).color(p.icon_muted)),
             (crate::scope::picking(s) && sw.filter.is_none()).then(|| (icon(&ic::CHECK, 16.0).color(p.icon_muted).key("check"), 16.0)),
         ),
-        Action::NewSession { server, .. } => (Some(s.session_avatar(p, project_of(s, server, &e.project), &e.description, false, false)), None),
+        Action::NewSession { .. } => (None, None),
         Action::Command(_) => (None, command_keys(p, e, active)),
         Action::File(_) | Action::Setting(_) => (None, None),
     };

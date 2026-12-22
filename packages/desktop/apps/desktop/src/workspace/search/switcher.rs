@@ -28,7 +28,7 @@ use std::sync::Arc;
 use opencode_kernel::{CommandEntry, Feature, KernelBuilder, OverlayRegistration, Slot};
 use opencode_kit::model::{Project, SessionInfo};
 use opencode_kit::servers::ServerKey;
-use rune::{El, KeyEvent, Tracked, Tx, Waker};
+use rune::{KeyEvent, Tracked, Tx, Waker};
 use session_view::palette::Pal;
 
 use crate::keymap::Bind;
@@ -604,15 +604,6 @@ impl SwitcherHost for App {
             .collect()
     }
 
-    fn session_avatar(&self, p: &Pal, project: Option<&Project>, name: &str, open: bool, unread: bool) -> El {
-        crate::icons::session_avatar(self, p, project, name, open, unread)
-    }
-
-    fn avatar_memo_version(&self) -> u64 {
-        let mut h = DefaultHasher::new();
-        (Tracked::version(&self.appearance_state.icons), Tracked::version(&self.projects)).hash(&mut h);
-        h.finish()
-    }
 }
 
 impl App {

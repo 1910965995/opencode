@@ -205,7 +205,7 @@ fn results_with_inner(
     });
     for group in groups {
         let entries: Vec<&Entry> = list.iter().filter(|e| category(e) == group).collect();
-        let icons = entries.iter().any(|e| e.top || e.project.is_some());
+        let icons = entries.iter().any(|e| e.top);
         let mut section = col()
             .key(format!("settings-results-{group}"))
             .role("group")
@@ -249,10 +249,7 @@ fn results_with_inner(
                 r = r.fill(active_fill);
             }
             if icons {
-                let mark = match &e.project {
-                    Some(dir) => s.project_badge(p, s.project_at(dir), &e.title),
-                    None => icon(e.icon, 16.0).color(p.icon_muted),
-                };
+                let mark = icon(e.icon, 16.0).color(p.icon_muted);
                 r = r.child(el().size(16.0, 16.0).center().child(mark));
             }
             r = r.child(highlight(p, &fold, &e.title, &query));

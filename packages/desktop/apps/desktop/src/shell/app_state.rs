@@ -92,7 +92,7 @@ pub struct TimelineFx {
     pub working: rune::Tracked<working::Working>,
 }
 
-/// Theme, motion, text rendering, background, locale, project icons, and window frame state.
+/// Theme, motion, text rendering, background, locale, and window frame state.
 #[derive(Default)]
 pub struct AppearanceState {
     pub reduced_motion: rune::Tracked<bool>,
@@ -103,7 +103,6 @@ pub struct AppearanceState {
     pub(crate) background: rune::Tracked<background::Background>,
     /// The locale this window's view last built in (`language`).
     pub language: rune::Tracked<language::Applied>,
-    pub icons: rune::Tracked<project_icon::Icons>,
 }
 
 /// Composer per-server attachments/pickers (`servers::runtime::Half` swap) and toast undo stacks.

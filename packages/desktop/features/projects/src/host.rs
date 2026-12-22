@@ -13,9 +13,8 @@ use opencode_kit::servers::{Route, ServerKey};
 use opencode_servers::ServerConn;
 use opencode_servers::health::Health;
 use opencode_kit::wire_error::WireError;
-use rune::{El, FileDialogOptions, Tx};
+use rune::{FileDialogOptions, Tx};
 use serde_json::{Map, Value};
-use opencode_ui::palette::Pal;
 
 pub use opencode_runtime::TabSummary;
 
@@ -382,12 +381,6 @@ pub trait ProjectsHost: opencode_kernel::AppEnv + opencode_kernel::AppOverlays {
         let server = self.active_server();
         self.open_session(&server, id, tx);
     }
-    /// Renders a project's avatar/badge for remote directory picker recent chips.
-    fn project_badge(&self, p: &Pal, project: Option<&Project>, name: &str) -> El {
-        let _ = (p, project, name);
-        rune::el()
-    }
-
     // --- Jobs ---
 
     /// Weak token alive while the currently checked-out server half's job queue can still deliver

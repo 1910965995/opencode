@@ -139,7 +139,7 @@ impl SettingsHost for App {
     crate::kernel::impl_app_slot_methods!(SETTINGS_PAGES => get: settings_pages, mut: settings_pages_mut -> pages::State);
     crate::kernel::delegate_app_host_methods!(
         settings_open, can_write, narrow, models, projects,
-        project_badge, list_worktrees, sessions, server_health, switch_server,
+        list_worktrees, sessions, server_health, switch_server,
     );
     crate::kernel::forward_app_methods! {
         fn set_settings_open(&mut self, open: bool);
@@ -409,10 +409,6 @@ impl SettingsHost for App {
     fn hide_project(&mut self, id: &str, tx: &mut Tx) {
         let server = crate::servers::runtime::active(self).clone();
         App::close_project(self, &server, id, tx);
-    }
-
-    fn project_avatar_image(&self, p: &Pal, project: &Project, size: f32) -> El {
-        self.appearance_state.icons.view(&crate::icons::palette(p), project, size)
     }
 
     fn reveal_label(&self) -> &'static str {

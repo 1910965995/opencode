@@ -137,11 +137,6 @@ fn project_row_inner(s: &App, p: &Pal, server: &ServerKey, proj: &model::Project
     let menu_open = s.popup.is_open()
         && with_stack_key_parts(&["hp-menu-", server.as_str(), "-", proj.id.as_str(), "-", proj.directory.as_str()], |menu| s.popup.open_at(menu));
     let hover_none = session_view::style::hover_none();
-    let _ = &*s.appearance_state.icons;
-    let icons_ver = (
-        rune::Tracked::id(&s.appearance_state.icons),
-        rune::Tracked::version(&s.appearance_state.icons),
-    );
     let row_ver = {
         use std::hash::{DefaultHasher, Hash, Hasher};
         let mut h = DefaultHasher::new();
@@ -150,14 +145,11 @@ fn project_row_inner(s: &App, p: &Pal, server: &ServerKey, proj: &model::Project
             opencode_i18n::locale().id(),
             session_view::scroller::device_scale().to_bits(),
             hover_none,
-            icons_ver,
             (
                 server.as_str(),
                 proj.id.as_str(),
                 proj.name.as_str(),
                 proj.directory.as_str(),
-                proj.icon.source(&proj.id),
-                proj.icon.color.as_str(),
             ),
             (active, menu_open, failed, width.to_bits()),
         )
@@ -209,7 +201,6 @@ fn project_row_inner(s: &App, p: &Pal, server: &ServerKey, proj: &model::Project
                 .radius(6.0)
                 .focus_inset(p)
                 .hover_group()
-                .child(crate::icons::badge(s, p, Some(proj), &proj.name))
                 .child(text(proj.name.clone()).key("label").font(HOME).color(if active { p.text } else { p.muted }).group_color(p.text).grow(1.0).shrink().truncate().align(text_left()));
             let nav = if failed {
                 nav.opacity(0.6).disabled(true)
@@ -382,15 +373,12 @@ fn picker_label(selected: Option<&model::Project>, scoped: Option<&str>) -> Stri
 }
 
 /// The narrow window's projects dropdown (`home-projects-dropdown`): 40 tall and full width,
-/// `px-1.5 gap-2`, bg-base going to layer-01 hovered; the selected project's avatar (a small
-/// folder for all of them), its name, and a small chevron in icon-muted.
+/// `px-1.5 gap-2`, bg-base going to layer-01 hovered; its name, and a small chevron in
+/// icon-muted.
 pub(super) fn dropdown_trigger(s: &App, p: &Pal, selected: Option<&model::Project>) -> El {
     let open = s.project_state.home_menu_open;
     let scoped = scoped_server(s, selected);
-    let lead = match selected {
-        Some(proj) => crate::icons::badge(s, p, Some(proj), &proj.name),
-        None => icon(if scoped.is_some() { &ic::SERVER } else { &ic::FOLDER }, 16.0).color(p.text),
-    };
+    let lead = selected.is_none().then(|| icon(if scoped.is_some() { &ic::SERVER } else { &ic::FOLDER }, 16.0).color(p.text));
     let label = picker_label(selected, scoped.as_deref());
     // With several servers, the focused one's name under it, muted at 70%
     // (`leading-[var(--line-height-compact)]`); not when the first line already names it.
@@ -425,7 +413,7 @@ pub(super) fn dropdown_trigger(s: &App, p: &Pal, selected: Option<&model::Projec
             tx.instant();
             s.project_state.home_menu_open = !s.project_state.home_menu_open;
         })
-        .child(lead)
+        .children(lead)
         .child(labels)
         .child(icon(&ic::CHEVRON_DOWN, 16.0).color(p.icon_muted))
 }
@@ -437,10 +425,7 @@ pub(super) fn scope_trigger(s: &App, p: &Pal, selected: Option<&model::Project>)
     let open = s.project_state.home_menu_open;
     let scoped = scoped_server(s, selected);
     let label = picker_label(selected, scoped.as_deref());
-    let lead = match selected {
-        Some(proj) => Some(crate::icons::badge(s, p, Some(proj), &proj.name)),
-        None => scoped.is_some().then(|| icon(&ic::SERVER, 16.0).color(p.icon_muted)),
-    };
+    let lead = (selected.is_none() && scoped.is_some()).then(|| icon(&ic::SERVER, 16.0).color(p.icon_muted));
     row()
         .key("home-projects-trigger")
         .role("button")

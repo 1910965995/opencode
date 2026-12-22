@@ -96,7 +96,7 @@ impl ProjectsHost for App {
         active_server, live_server_ref, server_health,
         can_write, is_stage, switch_server, write_server,
         storage_read_write_json, toast_fail, toast_say,
-        format_wire_error_said, project_badge,
+        format_wire_error_said,
     );
     crate::kernel::forward_app_methods! {
         fn has_worktree_at(&self, project: &Project, dir: &str) -> bool;

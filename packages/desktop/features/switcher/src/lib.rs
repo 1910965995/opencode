@@ -40,7 +40,7 @@ use opencode_ui::keymap::Bind;
 use opencode_kit::async_task::AsyncLatest;
 use opencode_ui::palette::Pal;
 use rune::machine::Seq;
-use rune::{Chord, Cx, Direction, El, KeyEvent, RetainedRegion, TextEdit, Tx, WakeKey, Waker};
+use rune::{Chord, Cx, Direction, KeyEvent, RetainedRegion, TextEdit, Tx, WakeKey, Waker};
 
 pub use actions::{close, close_with_tx, key, nav, open, open_archived_search, open_command_search, open_file_search, open_mode, open_session_search, open_with_tx, run_action};
 pub(crate) use actions::{clear_query, nav_or_shortcut, prefetch, row_drag, row_key, row_pointer_move, unhide_and_close};
@@ -288,9 +288,6 @@ pub trait SwitcherHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback +
     fn session_marks_batch(&self, ids: &[&str]) -> Vec<SessionMarks> {
         ids.iter().map(|id| self.session_marks(id)).collect()
     }
-    fn session_avatar(&self, p: &Pal, project: Option<&Project>, name: &str, open: bool, unread: bool) -> El;
-    /// Memo invalidation token for session avatars (icon finish, icon cache version, projects version).
-    fn avatar_memo_version(&self) -> u64 { 0 }
 }
 
 /// Window palette sync hook used by isolated [`RetainedRegion`] builders in [`view`].

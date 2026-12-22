@@ -106,11 +106,6 @@ pub trait PopupHost: Sized {
         None
     }
 
-    /// Renders a 16 pt project avatar badge for `dir` when an item requests [`Item::project`].
-    fn project_badge(&self, _p: &Pal, _dir: &str) -> Option<El> {
-        None
-    }
-
     /// Renders a 16 pt app mark for `id` when `rune_theme_opencode::app_icons::named` has no
     /// vector icon for it (for example macOS system or asset-catalog apps such as Finder,
     /// Terminal, TextMate, Warp, and Xcode). Returns `None` to leave a 16x16 placeholder slot.
@@ -373,7 +368,6 @@ fn menu_bytes(menu: &Menu) -> usize {
                 total = total
                     .saturating_add(it.id.capacity())
                     .saturating_add(it.title.capacity())
-                    .saturating_add(it.project.as_ref().map_or(0, String::capacity))
                     .saturating_add(it.shortcut.as_ref().map_or(0, String::capacity))
                     .saturating_add(it.hint.as_ref().map_or(0, String::capacity))
                     .saturating_add(it.note.as_ref().map_or(0, String::capacity))

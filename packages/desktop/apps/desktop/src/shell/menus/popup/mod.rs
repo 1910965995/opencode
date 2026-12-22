@@ -210,11 +210,6 @@ impl opencode_ui::popup::PopupHost for App {
         self.narrow().then(|| (self.layout.narrow.width() - 8.0).max(1.0))
     }
 
-    fn project_badge(&self, p: &Pal, dir: &str) -> Option<El> {
-        let project = self.project_at(dir);
-        Some(crate::icons::badge(self, p, project, &crate::view::project_or_dir(project, dir)))
-    }
-
     fn app_icon(&self, p: &Pal, id: &str) -> Option<El> {
         crate::open_in::native_icon_el(self, p, id)
     }

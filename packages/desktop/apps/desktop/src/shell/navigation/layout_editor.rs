@@ -120,16 +120,14 @@ fn icon_item(p: &Pal, layout: &RowLayout, fi: FormItem, glyph: &'static rune::Ic
     if layout.form(fi) == ItemForm::Name { r.child(meta(p, name)) } else { r }
 }
 
-fn sample_item_el(s: &App, p: &Pal, item: RowItem, layout: &RowLayout, sample: &SampleRow<'_>) -> Option<El> {
-    let avatar = || el().key("avatar").size(16.0, 16.0).center().child(crate::icons::badge(s, p, None, "opencode"));
+fn sample_item_el(p: &Pal, item: RowItem, layout: &RowLayout, sample: &SampleRow<'_>) -> Option<El> {
     match item {
         // Match `packages/app/src/shell/navigation/layout-editor.tsx` preview rows (`directory: "/opencode"`).
         RowItem::Title => Some(text(sample.title.to_owned()).font(UI_MED).color(p.text).grow(1.0).shrink().min_w(0.0).truncate()),
         RowItem::Time => Some(text(sample.age.to_owned()).font(SUB_META).color(p.faint)),
         RowItem::ProjectName => Some(match layout.form(FormItem::ProjectName) {
-            ItemForm::Icon => avatar(),
-            ItemForm::Name => row().gap(4.0).center_y().child(avatar()).child(meta(p, "opencode")),
-            ItemForm::Text => meta(p, "opencode"),
+            ItemForm::Icon => el().key("avatar").size(16.0, 16.0),
+            ItemForm::Name | ItemForm::Text => meta(p, "opencode"),
         }),
         RowItem::Branch => Some(icon_item(p, layout, FormItem::Branch, &ic::BRANCH, sample.branch)),
         RowItem::Worktree => Some(icon_item(p, layout, FormItem::Worktree, &ic::OUTLINE_WORKTREE, "opencode-sidebar")),
@@ -138,11 +136,11 @@ fn sample_item_el(s: &App, p: &Pal, item: RowItem, layout: &RowLayout, sample: &
     }
 }
 
-fn preview_row(s: &App, p: &Pal, layout: &RowLayout, sample: &SampleRow<'_>) -> El {
+fn preview_row(p: &Pal, layout: &RowLayout, sample: &SampleRow<'_>) -> El {
     let mut c = col().key(sample.key).w_full().px(8.0).py(5.0).gap(2.0).radius(6.0);
     for (idx, lane) in [&layout.line1, &layout.line2, &layout.line3].into_iter().enumerate().filter(|(_, l)| !l.is_empty()) {
         let dot = sample.dot.filter(|_| idx == 0).map(|col| el().size(6.0, 6.0).radius(3.0).fill(col));
-        let items = lane.iter().filter_map(|&item| sample_item_el(s, p, item, layout, sample));
+        let items = lane.iter().filter_map(|&item| sample_item_el(p, item, layout, sample));
         c = c.child(row().w_full().gap(6.0).center_y().children(dot).children(items));
     }
     c
@@ -282,7 +280,7 @@ pub(crate) fn view_impl(s: &App, p: &Pal, cx: &Cx<App>) -> Vec<El> {
                 ("nle-sample-4", t!("navigation.status.failed"), "redirects", None, "3h", 0, p.danger),
             ]
             .map(|(key, title, branch, server, age, subagents, dot)| {
-                preview_row(s, p, layout, &SampleRow { key, title, branch, server, age, subagents, dot: Some(dot) })
+                preview_row(p, layout, &SampleRow { key, title, branch, server, age, subagents, dot: Some(dot) })
             }),
         );
     let lanes = col().w_full().gap(12.0).children(Lane::ALL.map(|lane| lane_view(s, p, layout, lane)));

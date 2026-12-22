@@ -333,7 +333,7 @@ fn header_in_with_toggle(
             .min_w(0.0);
         if let Some(info) = info {
             let slash_beat = if proj.is_none() { 0 } else { 2 + usize::from(worktree.is_some()) };
-            let trigger = super::location::trigger(s, p, project, proj.as_deref(), worktree.as_deref(), fit.collapse(), launch);
+            let trigger = super::location::trigger(s, p, proj.as_deref(), worktree.as_deref(), fit.collapse(), launch);
             location = location.child(trigger);
             if proj.is_some() {
                 location = location.child(crumb(separator(p, !trail.is_empty()).key("session-slash"), launch, slash_beat));
@@ -395,16 +395,7 @@ fn header_in_with_toggle(
         && let Some(info_hash) = info_hash
     {
         let target = info.map_or("none", |i| i.id.as_str());
-        let project_key = project.map(|pr| {
-            (
-                pr.id.as_str(),
-                pr.name.as_str(),
-                pr.directory.as_str(),
-                pr.icon.url.as_str(),
-                pr.icon.override_url.as_str(),
-                pr.icon.color.as_str(),
-            )
-        });
+        let project_key = project.map(|pr| (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str()));
         let crumbs_inputs = (
             (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp()),
             opencode_i18n::locale().id(),

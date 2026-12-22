@@ -10,7 +10,7 @@ use opencode_ui::virtual_key::with_prefixed_key;
 use rune::{Color, El};
 
 use super::entry_row::{entry_row, file_parts};
-use super::parts::{project_of, relative_time};
+use super::parts::relative_time;
 use super::snippet::{SnippetQuery, snippet};
 use super::stacked;
 use crate::entries::{Action, Entry};
@@ -75,19 +75,9 @@ fn memo_hash(
     match &e.action {
         Action::Project { server, id, .. } => {
             (crate::scope::picking(s) && crate::scope::is_checked(s, server, id)).hash(&mut v);
-            s.avatar_memo_version().hash(&mut v);
-            if let Some(proj) = project_of(s, server, &e.project) {
-                (&proj.name, &proj.directory, &proj.icon.color, proj.icon.source(&proj.id)).hash(&mut v);
-            }
         }
         Action::AllProjects => {
             (crate::scope::picking(s) && sw.filter.is_none()).hash(&mut v);
-        }
-        Action::NewSession { server, .. } => {
-            s.avatar_memo_version().hash(&mut v);
-            if let Some(proj) = project_of(s, server, &e.project) {
-                (&proj.name, &proj.directory, &proj.icon.color, proj.icon.source(&proj.id)).hash(&mut v);
-            }
         }
         _ => {}
     }
@@ -98,12 +88,8 @@ fn memo_hash(
             _ => (crate::cached_session_marks(s, id), remote.is_none() && s.is_session_open(id)),
         };
         (server, marks.busy, marks.attention, marks.unread, open, e.updated.map(|t| relative_time(s.now_minute_ms(), t))).hash(&mut v);
-        s.avatar_memo_version().hash(&mut v);
         if let Some(remote) = remote {
             remote.session(id).map(SessionInfo::unread).hash(&mut v);
-            if let Some(proj) = remote.project(&e.project) {
-                (&proj.name, &proj.directory, &proj.icon.color, proj.icon.source(&proj.id)).hash(&mut v);
-            }
         }
         if matches!(sw.mode, SwitcherMode::Sessions | SwitcherMode::Archived | SwitcherMode::QuickOpen) {
             s.is_session_hidden(server, id).hash(&mut v);

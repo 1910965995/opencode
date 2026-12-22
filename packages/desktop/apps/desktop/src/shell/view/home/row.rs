@@ -1,5 +1,5 @@
-//! Memoized Home session row (`HomeSessionRow`) and shared row pieces (`Parts`, `location`,
-//! `avatar`) extracted from [`super`].
+//! Memoized Home session row (`HomeSessionRow`) and shared row pieces (`Parts`, `location`)
+//! extracted from [`super`].
 
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -145,14 +145,10 @@ fn project_or_dir_cow<'a>(project: Option<&'a model::Project>, dir: &'a str) -> 
 /// avoid redundant lookups.
 pub(super) struct RowMeta<'a> {
     pub server: &'a opencode_kit::servers::ServerKey,
-    pub project: Option<&'a model::Project>,
     pub name: Cow<'a, str>,
-    pub open: bool,
     pub busy: bool,
-    pub unread: bool,
     pub show_location: bool,
     pub branch: Option<&'a str>,
-    pub icons_ver: (u64, u64),
 }
 
 impl<'a> RowMeta<'a> {
@@ -163,8 +159,6 @@ impl<'a> RowMeta<'a> {
         // `HomeSessionIndicators`: a busy session shows its activity ring instead of the dot.
         let marks = snap.marks(&ses.id);
         let busy = marks.busy;
-        let unread = marks.unread && !busy;
-        let open = snap.is_open(&ses.id);
         let show_location = !WEB
             && !stacked_row
             && {
@@ -174,12 +168,7 @@ impl<'a> RowMeta<'a> {
         let branch = show_location
             .then(|| s.sidebar_inbox.branches.get(server, &ses.directory))
             .flatten();
-        let _ = &*s.appearance_state.icons;
-        let icons_ver = (
-            rune::Tracked::id(&s.appearance_state.icons),
-            rune::Tracked::version(&s.appearance_state.icons),
-        );
-        Self { server, project, name, open, busy, unread, show_location, branch, icons_ver }
+        Self { server, name, busy, show_location, branch }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -193,25 +182,14 @@ impl<'a> RowMeta<'a> {
         gap: f32,
         h: &mut impl Hasher,
     ) {
-        let project_key = self.project.map(|pr| {
-            (
-                pr.id.as_str(),
-                pr.name.as_str(),
-                pr.directory.as_str(),
-                pr.icon.source(&pr.id),
-                pr.icon.color.as_str(),
-            )
-        });
         (
             (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp()),
             opencode_i18n::locale().id(),
             session_view::scroller::device_scale().to_bits(),
             session_view::style::hover_none(),
-            self.icons_ver,
             self.server.as_str(),
             (ses.id.as_str(), &*ses.title, ses.directory.as_str()),
-            project_key,
-            (&*self.name, self.open, self.busy, self.unread, self.show_location, self.branch),
+            (&*self.name, self.busy, self.show_location, self.branch),
             (show_project, labels_w.to_bits(), stacked, gap.to_bits()),
         )
             .hash(h);
@@ -219,10 +197,9 @@ impl<'a> RowMeta<'a> {
 }
 
 /// One session in Home's list (`HomeSessionRow`): 40 tall, `ps-3 pe-3`, the overlay hover,
-/// its project avatar (the open-tab bar before it, the unread dot on it), the title, the
-/// project, and its worktree and branch while the pointer is on it; the activity ring at its
-/// end while it works. It opens on a click and has Desktop's right-click menu; while it's being
-/// renamed the title is the field.
+/// the title, the project, and its worktree and branch while the pointer is on it; the activity
+/// ring at its end while it works. It opens on a click and has Desktop's right-click menu; while
+/// it's being renamed the title is the field.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn list_row(
     s: &App,
@@ -250,7 +227,7 @@ pub(super) fn list_row(
         let id = ses.id.clone();
         let hover_id = id.clone();
         let nav = Rc::clone(nav_ids);
-        let parts = Parts::of_meta(s, p, ses, &meta, labels_w, show_project, stacked, ROW_GAP);
+        let parts = Parts::of_meta(p, ses, &meta, labels_w, show_project, stacked, ROW_GAP);
         let mut r = row()
             .key(row_key)
             .role("button")
@@ -275,8 +252,7 @@ pub(super) fn list_row(
                     tx.live_only();
                 }
             })
-            .on_key(move |s: &mut App, ev, _: &mut Tx| s.prefetch_navigation(&nav, index, ev))
-            .child(parts.avatar);
+            .on_key(move |s: &mut App, ev, _: &mut Tx| s.prefetch_navigation(&nav, index, ev));
         if mb > 0.0 {
             r = r.mb(mb);
         }
@@ -336,7 +312,6 @@ pub(super) fn stack_prefixed_key<'a>(prefix: &[u8], id: &str, buf: &'a mut [u8; 
 
 /// What a session row and a search result share.
 pub(super) struct Parts {
-    pub avatar: El,
     pub labels: El,
     /// The project name alone, for the rename field to sit before.
     pub project: Option<El>,
@@ -348,7 +323,6 @@ impl Parts {
     /// narrow window: the project under the title, the row 48 tall (`view.css`'s mobile rule).
     #[allow(clippy::too_many_arguments)]
     pub fn of_meta(
-        s: &App,
         p: &Pal,
         ses: &SessionInfo,
         meta: &RowMeta<'_>,
@@ -357,7 +331,6 @@ impl Parts {
         stacked: bool,
         gap: f32,
     ) -> Parts {
-        let avatar = avatar(s, p, meta.project, &meta.name, meta.open, meta.unread);
         // `max-w-[min(70%,480px)] flex-[0_1_auto]` beside the project, else the whole room.
         // Each in its own direction (`view.tsx:908`, `:959`), so a Latin project name runs to the
         // row's far end right to left.
@@ -390,7 +363,7 @@ impl Parts {
             }
             labels
         };
-        Parts { avatar, labels, project: project_el, ring: meta.busy.then(|| activity_ring(p).key("ring")) }
+        Parts { labels, project: project_el, ring: meta.busy.then(|| activity_ring(p).key("ring")) }
     }
 }
 
@@ -416,12 +389,4 @@ fn location(p: &Pal, ses: &SessionInfo, branch: Option<&str>, labels_w: f32) -> 
         l = l.child(icon(&ic::BRANCH, 16.0).color(p.icon_muted)).child(label(branch.to_owned()));
     }
     l
-}
-
-/// `HomeSessionLeading`: the 16 pt project avatar; the open-tab bar 4 before it (`h-3 w-0.5
-/// rounded-[2px] bg-layer-04`); and the unread dot on its corner (`project-avatar.css`: the
-/// avatar cut clear 4.5 around a 6 pt `bg-accent` dot), a real cutout, so it holds over the
-/// row's hover and selection.
-fn avatar(s: &App, p: &Pal, project: Option<&model::Project>, name: &str, open: bool, unread: bool) -> El {
-    crate::icons::session_avatar(s, p, project, name, open, unread).key("avatar")
 }

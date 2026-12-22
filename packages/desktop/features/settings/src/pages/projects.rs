@@ -261,7 +261,7 @@ fn card(s: &dyn SettingsHost, ops: &dyn ProjectsOps, p: &Pal, x: &Project, _othe
                 .selection_style(p.field_selection)
                 .label_static(t!("common.rename")),
         );
-        return card.child(row().grow(1.0).shrink().min_w(0.0).gap(8.0).center_y().child(SettingsHost::project_badge(s, p, Some(x), &label)).child(field));
+        return card.child(row().grow(1.0).shrink().min_w(0.0).gap(8.0).center_y().child(field));
     }
     // The button opens the project and covers the whole row, so its inset ring is the row's, as
     // `.settings-project-card:has(> button:first-child:focus-visible)` draws it (opencode#64909);
@@ -282,7 +282,6 @@ fn card(s: &dyn SettingsHost, ops: &dyn ProjectsOps, p: &Pal, x: &Project, _othe
                 .center_y(),
             x.directory.clone(),
         )
-        .child(SettingsHost::project_badge(s, p, Some(x), &label))
         .child(text(label).font(NAME).color(p.text).truncate());
     let menu = with_prefixed_key("settings-project-menu-", &x.directory, |k| ops.row_menu(p, x, k));
     card.child(open).child(rune::spacer()).child(menu)

@@ -233,7 +233,6 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     );
     // A quote's source stays lit in the timeline while its comment is written.
     cx.mark_texts(crate::quote::marks(s));
-    crate::icons::prepare(s, cx);
     crate::diagram::prepare(s);
     crate::files::split::prepare_link_tip(s);
     cx.reduced_motion(reduced);

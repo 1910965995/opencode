@@ -6,10 +6,9 @@ use std::sync::Arc;
 
 use opencode_kernel::Slot;
 use opencode_kit::client::Prompt;
-use rune::{El, KeyEvent, Tx};
+use rune::{KeyEvent, Tx};
 use serde_json::Value;
 
-use crate::palette::Pal;
 use crate::send_failed::State;
 use crate::{App, Route};
 use opencode_kit::model::ModelRef;
@@ -268,9 +267,6 @@ impl PickerHost for App {
             self.set_draft_dir(p.directory);
             self.touch_project(&p.id);
         }
-    }
-    fn picker_project_lead(&self, p: &Pal, key: &str, label: &str) -> Option<El> {
-        Some(crate::icons::badge(self, p, self.project(key), label))
     }
     #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
     fn apply_menu_effect(&mut self, effect: menu::Effect, tx: &mut Tx) {

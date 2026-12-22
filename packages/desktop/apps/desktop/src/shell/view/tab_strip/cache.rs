@@ -112,7 +112,6 @@ pub(super) struct StripViewGateKey {
     width_lock_bits: Option<u32>,
     sidebar_w_bits: Option<u32>,
     pal_key: PalKey,
-    icons_ver: CellVer,
     scale_bits: u32,
     switching: bool,
     spring_bits: Option<(u32, u32)>,
@@ -273,7 +272,6 @@ pub(super) fn view_gate_key(
     width_lock_bits: Option<u32>,
     sidebar_w_bits: Option<u32>,
     pal_key: PalKey,
-    icons_ver: CellVer,
     scale_bits: u32,
     switching: bool,
     spring: Option<Spring>,
@@ -297,7 +295,6 @@ pub(super) fn view_gate_key(
         width_lock_bits,
         sidebar_w_bits,
         pal_key,
-        icons_ver,
         scale_bits,
         switching,
         spring_bits: spring.map(|sp| (sp.duration.to_bits(), sp.bounce.to_bits())),
@@ -585,9 +582,7 @@ pub(super) fn build_cached_strip_data(
         let lbl = vertical
             .then(|| labels.get(idx).and_then(Option::as_deref).filter(|l| !l.is_empty()))
             .flatten();
-        let project_key = project.map(|pr| {
-            (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str(), pr.icon.source(&pr.id), pr.icon.color.as_str())
-        });
+        let project_key = project.map(|pr| (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str()));
         (
             tab_i,
             uid,
@@ -686,7 +681,7 @@ pub(super) fn compute_strip_ver(
     let mut h = FxHasher::default();
     (
         (key, vertical, track_layout, viewport_bits, has_trailing, keymap_ver, tabs_len, base_hash),
-        (ctx.pal_key, ctx.icons_ver, ctx.scale_bits, ctx.locale_id),
+        (ctx.pal_key, ctx.scale_bits, ctx.locale_id),
         (ctx.active_index, ctx.switching, ctx.spring.map(|sp| (sp.duration.to_bits(), sp.bounce.to_bits()))),
         (ctx.show_hints, ctx.sel_on, ctx.sel_mod, sel_active, hide_avatars),
         (ctx.can_tear, ctx.touch_controls, ctx.hover_none, ctx.width_lock_bits, previewed, sidebar_w_bits),

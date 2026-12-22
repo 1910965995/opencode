@@ -347,9 +347,6 @@ fn run_tail_hooks_impl(
 ) {
     super::trim::trim_caches_post_sweep(s, mode);
     crate::panels::trim_panel_root_cache(s, !matches!(mode, SweepMode::Active));
-    if mode.is_rest_or_maintenance() {
-        Tracked::untracked(&s.appearance_state.icons).trim_unused();
-    }
     #[cfg(not(target_arch = "wasm32"))]
     crate::surfaces::browser::rpc::trim_reconcile_scratch(s);
     match mode {
@@ -426,7 +423,6 @@ pub(super) fn run_maintenance_quiet_tail(s: &mut App, tx: &mut rune::Tx) {
 fn run_maintenance_quiet_tail_impl(s: &mut App, tx: &mut rune::Tx) {
     super::trim::trim_caches_post_sweep(s, SweepMode::Maintenance);
     crate::panels::trim_panel_root_cache(s, true);
-    Tracked::untracked(&s.appearance_state.icons).trim_unused();
     #[cfg(not(target_arch = "wasm32"))]
     crate::surfaces::browser::rpc::trim_reconcile_scratch(s);
     run_quiet_tail_body(s);

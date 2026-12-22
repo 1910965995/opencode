@@ -273,7 +273,7 @@ pub(crate) fn picked(s: &mut App, tx: &mut Tx) {
     apply_effect(slot, phase, effect, now, tx, Tx::instant);
 }
 
-/// Shows or hides the numbers at once, as holding Mod does (`Sidebar/Project icons`).
+/// Shows or hides the numbers at once, as holding Mod does.
 #[cfg(all(not(target_arch = "wasm32"), feature = "stories"))]
 pub(crate) fn force(s: &mut App, shown: bool) {
     let phase = if shown { Phase::Shown { attempt: 0 } } else { Phase::Idle { attempt: 0 } };

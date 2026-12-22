@@ -656,8 +656,8 @@ fn when(at_ms: i64, now_ms: i64) -> String {
 /// A snoozed tab's row: its title and project, when it comes back at its end. Picking it brings
 /// it back now (`wake:<uid>`).
 fn row(s: &App, away: &Away) -> Item {
-    let (title, dir) = title(s, away);
-    Item::new(format!("wake:{}", away.tab.uid()), tab_title(&title)).project(dir).note(when(away.until_ms, s.now_minute_ms()))
+    let title = title(s, away);
+    Item::new(format!("wake:{}", away.tab.uid()), tab_title(&title)).note(when(away.until_ms, s.now_minute_ms()))
 }
 
 /// The Snoozed group's rows whose title `keep` keeps, soonest back first.
@@ -686,17 +686,15 @@ pub(crate) fn rows_impl(s: &App, keep: &dyn Fn(&str) -> bool) -> Vec<Item> {
         .list()
         .into_iter()
         .filter(|a| !crate::servers::registry::is_hidden(s, &a.tab.server))
-        .filter(|a| keep(&title(s, a).0))
+        .filter(|a| keep(&title(s, a)))
         .map(|a| row(s, a))
         .collect()
 }
 
-/// A snoozed tab's title and folder, read as its tab would.
-fn title(s: &App, away: &Away) -> (String, String) {
+/// A snoozed tab's title, read as its tab would.
+fn title(s: &App, away: &Away) -> String {
     let info = (away.tab.server == *crate::servers::runtime::active(s)).then(|| s.session(&away.tab.id)).flatten();
-    let title = info.map_or(away.tab.title.as_str(), |i| &*i.title);
-    let dir = if away.tab.directory.is_empty() { info.map_or("", |i| i.directory.as_str()) } else { away.tab.directory.as_str() };
-    (title.to_owned(), dir.to_owned())
+    info.map_or(away.tab.title.as_str(), |i| &*i.title).to_owned()
 }
 
 /// A session tab's Snooze submenu: the durations, each with when it ends, then the snoozed tabs.

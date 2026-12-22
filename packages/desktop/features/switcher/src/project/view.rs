@@ -308,12 +308,9 @@ fn row_main(s: &dyn ProjectSwitcherHost, p: &Pal, r: &SwitcherRow, q: &str, w: f
     let named = |t: El, share: f32| row().key("name").max_w(text_w * share).center_y().child(t.shrink().min_w(0.0));
     let main = row().key("main").grow(1.0).shrink().min_w(0.0).gap(8.0).center_y();
     match &r.kind {
-        RowKind::Project { id, server, .. } | RowKind::Worktree { project_id: id, main: true, server, .. } => {
+        RowKind::Project { server, .. } | RowKind::Worktree { main: true, server, .. } => {
             // Another server's project shows its server's tag after its name (`ServerTag`).
-            let (project, tag) = match server {
-                Some(k) => (servers::project(s, k, id), servers::tag(s, p, k)),
-                None => (s.project(id), None),
-            };
+            let tag = server.as_ref().and_then(|k| servers::tag(s, p, k));
             let branch = (matches!(r.kind, RowKind::Worktree { main: true, .. }) && tag.is_none()).then(|| branches::checkout(s, server.as_ref(), &r.subtitle)).flatten();
             let name = row()
                 .key("name")
@@ -323,8 +320,7 @@ fn row_main(s: &dyn ProjectSwitcherHost, p: &Pal, r: &SwitcherRow, q: &str, w: f
                 .child(title.shrink().min_w(0.0))
                 .children(tag)
                 .children(branch.map(|b| row().gap(4.0).center_y().child(icon(&ic::BRANCH, 16.0).color(p.icon_muted)).child(text(b.to_owned()).font(UI).color(p.muted).truncate())));
-            main.child(s.project_badge(p, project, &r.title))
-                .child(row().key("text").grow(1.0).shrink().min_w(0.0).gap(6.0).center_y().child(name).child(description(&r.subtitle)))
+            main.child(row().key("text").grow(1.0).shrink().min_w(0.0).gap(6.0).center_y().child(name).child(description(&r.subtitle)))
         }
         RowKind::Branch => main.child(icon(&ic::BRANCH_OUT, 16.0).color(p.icon_muted)).child(title.dir(Direction::Auto)),
         RowKind::Server { key } => main.child(icon(servers::glyph(servers::kind(s, key)), 16.0).color(p.icon_muted)).child(

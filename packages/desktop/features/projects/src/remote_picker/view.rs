@@ -160,9 +160,8 @@ fn view_inner(host: &dyn ProjectsHost, p: &Pal, ops: &dyn RemotePickerOps) -> Ve
             let to = proj.directory.clone();
             let name = proj.name.clone();
             let full = super::display(&proj.directory, &o.home);
-            let avatar = host.project_badge(p, Some(proj), &proj.name);
             let chip = button(name.clone(), ButtonVariant::Neutral)
-                .label_with(move |font, color| row().gap(6.0).center_y().max_w(214.0).child(avatar).child(text(name).font(font).color(color).truncate().shrink().min_w(0.0)))
+                .label_with(move |font, color| row().center_y().max_w(214.0).child(text(name).font(font).color(color).truncate().shrink().min_w(0.0)))
                 .help(full);
             let chip = ops.wire_nav_btn(chip, to).build(k);
             let chip = with_prefixed_key("recent-", &proj.id, |key| chip.key(key)).focus_default(p);

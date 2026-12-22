@@ -192,33 +192,6 @@ impl NarrowHost for App {
             .collect()
     }
 
-    fn tab_avatar(&self, p: &Pal, uid: &str) -> El {
-        let Some(t) = self.tab(uid) else { return rune::el() };
-        let face = crate::view::tab_strip::face(self, t);
-        crate::icons::badge(self, p, face.project, &crate::view::project_or_dir(face.project, face.dir))
-    }
-
-    fn narrow_tab_with_avatar(&self, p: &Pal, uid: &str) -> Option<(NarrowTab, Option<El>)> {
-        let t = self.tab(uid)?;
-        let face = crate::view::tab_strip::face(self, t);
-        let mark = draft_or_tab_status(self, t);
-        let avatar = (!t.is_draft()).then(|| {
-            crate::icons::badge(self, p, face.project, &crate::view::project_or_dir(face.project, face.dir))
-        });
-        let active = !self.settings_open() && self.current_tab_str() == Some(t.uid_str());
-        let has_draft = !t.is_draft() && crate::view::sidebar::pins::session_has_draft(self, &t.server, &t.id, active);
-        let pinned = !t.is_draft() && crate::tabs::pins::holds(self, t);
-        let tab = NarrowTab {
-            uid: t.uid(),
-            title: face.title,
-            is_draft: t.is_draft(),
-            has_draft,
-            pinned,
-            status: mark,
-        };
-        Some((tab, avatar))
-    }
-
     fn narrow_views(&self) -> Vec<NarrowView> {
         crate::plugin_host::panels::narrow_views(self)
             .into_iter()
@@ -245,11 +218,10 @@ impl NarrowHost for App {
     fn location_bar_stamp(&self, session_id: &str) -> Option<u64> {
         use std::hash::{DefaultHasher, Hash, Hasher};
 
-        // Establish reactive subscriptions for projects, async icons, worktree inventory, and
-        // location popup state without dereferencing `self.sessions` (so `SessionInfo.cost` ticks
-        // never invalidate the narrow location bar or enclosing view).
+        // Establish reactive subscriptions for projects, worktree inventory, and location popup
+        // state without dereferencing `self.sessions` (so `SessionInfo.cost` ticks never
+        // invalidate the narrow location bar or enclosing view).
         let _projects = &*self.projects;
-        let _icons = &*self.appearance_state.icons;
         let _worktree = self.kernel.slots.get(&crate::new_worktree::NEW_WORKTREE);
         let popup_open = self.popup.open_at(crate::view::location::TRIGGER);
         let mut h = DefaultHasher::new();
@@ -258,10 +230,6 @@ impl NarrowHost for App {
             session_id,
             crate::session_cost::sessions_structural_version(self),
             (rune::Tracked::id(&self.projects), rune::Tracked::version(&self.projects)),
-            (
-                rune::Tracked::id(&self.appearance_state.icons),
-                rune::Tracked::version(&self.appearance_state.icons),
-            ),
             (
                 self.kernel.slots.cell_id(&crate::new_worktree::NEW_WORKTREE),
                 self.kernel.slots.version(&crate::new_worktree::NEW_WORKTREE),
@@ -287,16 +255,7 @@ impl NarrowHost for App {
                 info.directory.as_str(),
                 info.parent.is_some(),
                 info.project.as_str(),
-                project.map(|pr| {
-                    (
-                        pr.id.as_str(),
-                        pr.name.as_str(),
-                        pr.directory.as_str(),
-                        pr.icon.url.as_str(),
-                        pr.icon.override_url.as_str(),
-                        pr.icon.color.as_str(),
-                    )
-                }),
+                project.map(|pr| (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str())),
                 name.as_deref(),
                 worktree.as_deref(),
             )
@@ -317,7 +276,7 @@ impl NarrowHost for App {
             .then(|| crate::view::location::worktree_name(self, project, &info.directory))
             .flatten();
         let collapse = if info.parent.is_some() { 2 } else { 0 };
-        Some(crate::view::location::trigger(self, p, project, name.as_deref(), worktree.as_deref(), collapse, false))
+        Some(crate::view::location::trigger(self, p, name.as_deref(), worktree.as_deref(), collapse, false))
     }
 
     fn render_narrow_panel(

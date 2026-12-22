@@ -1,5 +1,5 @@
 //! The right-aligned project filter trigger in the unified search dialog's tab strip (`scope.rs`):
-//! `All projects ⌄` when unfiltered, or `[icon] name ×` once narrowed to a project.
+//! `All projects ⌄` when unfiltered, or `name ×` once narrowed to a project.
 
 use opencode_i18n::t;
 use opencode_ui::focus::FocusExt as _;
@@ -54,7 +54,6 @@ pub(super) fn trigger<H: SwitcherPalette>(s: &H, p: &Pal) -> Option<El> {
     };
     let project = scope::chosen(host, filter);
     let name = scope::name(host, &filter.server, project, &filter.id);
-    let lead = host.session_avatar(p, project, &name, false, false);
     let switch_label = format!("{}: {name}", t!("sidebar.view.filter.project"));
     let clear_label = format!("{}: {name}", t!("ui.list.clearFilter"));
     Some(
@@ -86,7 +85,6 @@ pub(super) fn trigger<H: SwitcherPalette>(s: &H, p: &Pal) -> Option<El> {
                     .motion(Spring::NONE)
                     .shrink()
                     .min_w(0.0)
-                    .child(lead)
                     .child(text(name).font(UI_SMALL).color(p.text).max_w(PILL_TEXT_MAX_W).truncate().dir(Direction::Auto))
                     .on_press(|s: &mut H, tx: &mut Tx| scope::open_pick(s, Some(tx))),
             )

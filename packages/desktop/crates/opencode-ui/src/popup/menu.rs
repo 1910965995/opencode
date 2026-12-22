@@ -33,8 +33,6 @@ pub struct Item {
     /// One of a radio group's rows (`Menu.RadioItem`): a `menuitemradio` checked when it's the value.
     pub(super) radio: bool,
     pub(super) danger: bool,
-    /// The folder whose project avatar leads the row (drawn menus only).
-    pub(super) project: Option<String>,
     pub(super) shortcut: Option<String>,
     /// The keys that do the same as keycap chips at the row's end, instead of `shortcut`'s text
     /// (drawn menus only; native ones show `shortcut`).
@@ -110,7 +108,6 @@ impl Item {
             checked: false,
             radio: false,
             danger: false,
-            project: None,
             shortcut: None,
             keycaps: Vec::new(),
             glyph: None,
@@ -193,10 +190,6 @@ impl Item {
         self.danger = on;
         self
     }
-
-    /// The 16 pt project avatar for folder `dir` before the title, as a session row has it.
-    #[inline] pub fn project(self, dir: impl Into<String>) -> Item { self.project_in(dir.into()) }
-    #[inline(never)] fn project_in(mut self, dir: String) -> Item { self.project = Some(dir); self }
 
     /// A 14 pt icon before the title, as menu-v2's items lead with one (`menu.tsx`).
     #[inline] pub fn icon(self, glyph: impl Into<rune::IconSource>) -> Item { self.icon_in(glyph.into()) }
@@ -707,7 +700,7 @@ pub(super) fn hug_width(menu: &Menu) -> f32 {
     let rows = menu.entries.iter().map(|e| match e {
         Entry::Item(i) => {
             let font = if i.medium { ui_med } else { ui };
-            let lead = if i.glyph.is_some() || i.project.is_some() { 16.0 + item_look.gap } else { 0.0 };
+            let lead = if i.glyph.is_some() { 16.0 + item_look.gap } else { 0.0 };
             let check = if i.checked || matches!(i.glyph, Some(Glyph::Status(_))) { item_look.gap + 16.0 } else { 0.0 };
             let keycaps = if i.keycaps.is_empty() { 0.0 } else { item_look.gap + crate::keycap::chord_width(&i.keycaps, crate::keycap::Size::Md) };
             let hint = i.hint.as_deref().map_or(0.0, |t| 4.0 + w(&format!("· {t}"), ui));

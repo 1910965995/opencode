@@ -71,7 +71,6 @@ pub(super) fn open_tabs_sessions_stamp(s: &App, include_pins: bool) -> u64 {
 #[derive(Clone, Copy)]
 pub(super) struct StripCtx<'a> {
     pub pal_key: (usize, u64, bool, bool, bool, u16),
-    pub icons_ver: (u64, u64),
     pub scale_bits: u32,
     pub locale_id: &'static str,
     pub vertical: bool,
@@ -256,9 +255,6 @@ fn strip(
     } else {
         indices.iter().filter(|&&i| i < tabs_ref.len()).count()
     };
-    // Keep the enclosing region subscribed to async project-icon loads even when every tab's
-    // per-tab avatar memo hits.
-    let _ = &*s.appearance_state.icons;
     // `TabSlot::keep` is only consulted when `tabs.len() > BAND_PAST`; skipping `previewed_tab()`
     // below the band threshold avoids subscribing `titlebar`/`sidebar` to `tab_preview` on hover.
     let banded = tabs_len > rune_kit::shell::BAND_PAST;
@@ -305,7 +301,6 @@ fn strip(
     });
     let can_memo_strip = !dragging_any && sections.breaks.is_empty() && !renaming_any;
     let pal_key = (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp());
-    let icons_ver = cache::cell_ver(&s.appearance_state.icons);
     let scale_bits = session_view::scroller::device_scale().to_bits();
     let locale_id = opencode_i18n::locale().id();
     let viewport_bits = viewport.map(f32::to_bits);
@@ -335,7 +330,7 @@ fn strip(
     let view_gate = can_memo_strip.then(|| {
         cache::view_gate_key(
             s, active_index, menu_owner_idx, track_layout, viewport_bits, has_trailing, keymap_ver,
-            width_lock_bits, sidebar_w_bits, pal_key, icons_ver, scale_bits, switching, spring,
+            width_lock_bits, sidebar_w_bits, pal_key, scale_bits, switching, spring,
             show_hints, sel_on, sel_mod, sel_active, can_tear, touch_controls, hover_none, heard,
         )
     });
@@ -361,7 +356,7 @@ fn strip(
     };
     let break_plan = sections.breaks.take_meta().map(|meta| slot::BreakPlan::new(tabs_len, vertical, meta));
     let ctx = StripCtx {
-        pal_key, icons_ver, scale_bits, locale_id, vertical, count: tabs_len,
+        pal_key, scale_bits, locale_id, vertical, count: tabs_len,
         viewport_bits, width_lock_bits, nav_ids_ver,
         order_ver, active_index, menu_on: menus.on.as_ref(), dragging_idx: tab_drag.dragging(),
         // Treat `drag_active` as true only once dragging actually moves (`Dragging`/`Dropping` or

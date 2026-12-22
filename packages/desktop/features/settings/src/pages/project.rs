@@ -1,11 +1,9 @@
 //! A project's own settings (`settings/shell.tsx`'s `ProjectSettings`, `workspaces/project.tsx`):
 //! the rail's Back to projects over General, Worktrees and Extensions. General reads the
-//! project's avatar and name over its menu, then Project name (saved when the field loses
-//! focus), Icon (an image chosen or dropped, or the custom one taken off), Color (while no image
-//! is set), Auto-accept permissions (the default, On or Off for this project) and the Worktree
-//! startup script; a save that fails says so under its field with Retry.
+//! project's name over its menu, then Project name (saved when the field loses focus),
+//! Auto-accept permissions (the default, On or Off for this project) and the Worktree startup
+//! script; a save that fails says so under its field with Retry.
 
-mod avatar;
 mod menu;
 
 use opencode_i18n::t;
@@ -23,7 +21,6 @@ use crate::host::SettingsHost;
 use crate::jobs::{SettingsJob, SettingsRequest};
 use crate::{input_lift, list, setting};
 
-pub(crate) use avatar::read_icon_patch;
 pub use menu::{options, options_with};
 
 /// A project page's tab (`SettingsProjectTab`).
@@ -57,7 +54,6 @@ impl Tab {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
     Name,
-    Icon,
     Startup,
 }
 
@@ -207,12 +203,9 @@ fn server_link_face(p: &Pal, server_name: String) -> El {
 }
 
 struct ProjectPageSlots {
-    avatar: El,
     server_link: Option<El>,
     options: El,
     name_field: El,
-    icon_btn: El,
-    color_picker: Option<El>,
     auto_accept: El,
     startup: El,
 }
@@ -223,17 +216,13 @@ fn build_project_page(s: &dyn SettingsHost, p: &Pal, x: &Project, slots: Project
         .child(text(super::projects::name(x)).font(super::TITLE).color(p.text).truncate())
         .children(slots.server_link);
     let head = row().key("settings-tab-header").w_full().min_h(32.0).gap(16.0).center_y()
-        .child(row().grow(1.0).shrink().min_w(0.0).gap(12.0).center_y().child(slots.avatar).child(title_block))
+        .child(row().grow(1.0).shrink().min_w(0.0).gap(12.0).center_y().child(title_block))
         .child(slots.options);
-    let mut rows = vec![
+    let rows = vec![
         ("settings-project-name", setting(p, "settings-project-name", t!("project.settings.name.title"), t!("project.settings.name.description"), slots.name_field)),
-        ("settings-project-icon", setting(p, "settings-project-icon", t!("dialog.project.edit.icon"), t!("project.settings.icon.description"), slots.icon_btn)),
+        ("settings-project-auto-accept-permissions", setting(p, "settings-project-auto-accept-permissions", t!("command.permissions.autoaccept.enable"), t!("project.settings.autoAccept.description"), slots.auto_accept)),
+        ("settings-project-startup", slots.startup),
     ];
-    if let Some(colors) = slots.color_picker {
-        rows.push(("settings-project-color", setting(p, "settings-project-color", t!("dialog.project.edit.color"), t!("project.settings.color.description"), colors)));
-    }
-    rows.push(("settings-project-auto-accept-permissions", setting(p, "settings-project-auto-accept-permissions", t!("command.permissions.autoaccept.enable"), t!("project.settings.autoAccept.description"), slots.auto_accept)));
-    rows.push(("settings-project-startup", slots.startup));
     let card = list(p, "settings-project-list", super::rows(s, p, 20.0, rows));
     let body = col().w_full().gap(16.0).children(s.settings_pages().project.missing.then(|| folder_missing(p, &x.directory))).child(card);
     page(p, "settings-project-page", head, body)
@@ -274,12 +263,9 @@ fn general<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, x: &Project) -
         p,
         x,
         ProjectPageSlots {
-            avatar: avatar::view(s, p, x),
             server_link,
             options: options(s, p, x, "settings-project-options", 28.0),
             name_field,
-            icon_btn: avatar::icon_button(s, p, x),
-            color_picker: x.icon.override_url.is_empty().then(|| avatar::colors::<H>(p, x)),
             auto_accept: auto_accept(s, p, x),
             startup: startup(s, p),
         },
@@ -533,7 +519,6 @@ fn save(s: &mut dyn SettingsHost, field: Field, _tx: &mut Tx) {
             json!({ "name": if typed == super::projects::folder_name(&x.directory) { "" } else { typed } })
         }
         Field::Startup => json!({ "commands": { "start": st.startup.text } }),
-        Field::Icon => avatar::icon_patch(&x.icon.color, &x.icon.override_url),
     };
     patch(s, server, &x.id, field, body);
 }

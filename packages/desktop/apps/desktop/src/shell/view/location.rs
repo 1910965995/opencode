@@ -20,10 +20,10 @@ const LABEL: TextStyle = TextStyle::new(13.0, 440.0).lh(16.0).tracking(-0.04);
 
 pub use super::location_card::Location;
 
-/// The trigger: the 16 pt project avatar, the project's name, and for a session in one of the
-/// project's worktrees a slash, the worktree glyph and its name, muted until hovered or open.
-/// `collapse` is the header's fit: 1 hides the worktree's name, 2 the project's too.
-pub fn trigger(s: &App, p: &Pal, project: Option<&opencode_kit::model::Project>, name: Option<&str>, worktree: Option<&str>, collapse: u8, launch: bool) -> El {
+/// The trigger: the project's name, and for a session in one of the project's worktrees a
+/// slash, the worktree glyph and its name, muted until hovered or open. `collapse` is the
+/// header's fit: 1 hides the worktree's name, 2 the project's too.
+pub fn trigger(s: &App, p: &Pal, name: Option<&str>, worktree: Option<&str>, collapse: u8, launch: bool) -> El {
     let open = s.popup.open_at(TRIGGER);
     let ink = if open { p.text } else { p.muted };
     let projectless = name.is_none();
@@ -31,11 +31,6 @@ pub fn trigger(s: &App, p: &Pal, project: Option<&opencode_kit::model::Project>,
     let label = match worktree {
         Some(w) => [name, " / ", w].concat(),
         None => name.to_owned(),
-    };
-    let badge = if projectless {
-        rune::icon(&ic::FOLDER, 16.0).color(ink).group_color(p.text)
-    } else {
-        crate::icons::badge(s, p, project, name)
     };
     let mut t = row()
         .key(TRIGGER)
@@ -52,7 +47,7 @@ pub fn trigger(s: &App, p: &Pal, project: Option<&opencode_kit::model::Project>,
         .min_w(0.0)
         .hover_group()
         .menu_button(TRIGGER, |s: &mut App, tx: &mut Tx| super::location_card::open_card(s, tx))
-        .child(crumb(badge.key("location-icon"), launch, 0));
+        .children(projectless.then(|| crumb(rune::icon(&ic::FOLDER, 16.0).color(ink).group_color(p.text).key("location-icon"), launch, 0)));
     if !projectless && collapse < 2 {
         t = t.child(crumb(text(name.to_owned()).key("location-project").font(LABEL).color(ink).group_color(p.text).single_line().dir(rune::Direction::Auto), launch, 1));
     }

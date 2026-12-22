@@ -215,14 +215,6 @@ fn clamp_zoom(z: f32) -> f32 { z.clamp(shortcuts::ZOOM_MIN, shortcuts::ZOOM_MAX)
 
 fn inbox_active(i: &Inbox) -> bool { stop::resuming(i) }
 
-/// As in Desktop: the server's image for a project or its letter, never a file found in its
-/// folder (a repo may hold another app's icon, `~/code` every app's).
-fn desktop_icons() -> project_icon::Icons {
-    let mut icons = project_icon::Icons::default();
-    icons.set_repo_icons(false);
-    icons
-}
-
 impl App {
     pub fn toggle_expanded(&mut self, key: &str) -> bool { session_view::disclosure::toggle_expanded(self, key) }
     pub fn shutting(&self, key: &str) -> bool { session_view::disclosure::is_shutting(self, key) }
@@ -250,7 +242,6 @@ impl App {
             appearance_state: AppearanceState {
                 reduced_motion: flag("--reduced-motion").into(),
                 motion: appearance::Motion::new(flag("--reduced-motion")).into(),
-                icons: desktop_icons().into(),
                 ..Default::default()
             },
             diag: DiagState {

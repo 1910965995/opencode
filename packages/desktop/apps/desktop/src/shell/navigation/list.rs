@@ -260,8 +260,6 @@ fn handle_panes_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
 /// Full Sessions-mode sidebar body: action buttons, Customize bar, virtualized scrollable sections,
 /// and optional Running-at-bottom shelf.
 pub fn view(s: &App, p: &Pal) -> El {
-    // Touch project-icon cache up front so region tracking sees icon arrivals while rows build lazily.
-    let _ = &*s.appearance_state.icons;
     let (input, list_view) = super::cached_view(s);
     let settings = &s.settings.new_navigation;
     let shown = Shown::of(settings, input.servers.len());

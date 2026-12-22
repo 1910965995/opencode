@@ -89,7 +89,7 @@ fn menu(s: &App, query: &str) -> Menu {
         (key.is_sidecar() && sidecar_off) || crate::servers::registry::is_hidden(s, key)
     };
     let session_on_active = |e: &crate::tabs::ClosedTab| (e.tab.server == *active).then(|| s.session(&e.tab.id)).flatten();
-    let row = |key: &str, id: &str, title: &str, dir: &str| Item::new(format!("{key}:{id}"), tab_title(title)).project(dir);
+    let row = |key: &str, id: &str, title: &str| Item::new(format!("{key}:{id}"), tab_title(title));
     let entries: Vec<_> = s
         .gestures
         .closed
@@ -104,8 +104,7 @@ fn menu(s: &App, query: &str) -> Menu {
         .map(|e| {
             let info = session_on_active(e);
             let title = info.map_or(e.tab.title.as_str(), |i| &*i.title);
-            let dir = if e.tab.directory.is_empty() { info.map_or("", |i| i.directory.as_str()) } else { e.tab.directory.as_str() };
-            row("closed", e.tab.uid_str(), title, dir)
+            row("closed", e.tab.uid_str(), title)
         })
         .collect();
     let need = LIMIT.saturating_sub(closed.len());
@@ -136,7 +135,7 @@ fn menu(s: &App, query: &str) -> Menu {
         recent.truncate(need);
     }
     recent.sort_unstable_by(cmp_recent);
-    let recent: Vec<Item> = recent.into_iter().map(|i| row("recent", &i.id, &i.title, &i.directory)).collect();
+    let recent: Vec<Item> = recent.into_iter().map(|i| row("recent", &i.id, &i.title)).collect();
     // Experimental › Snooze tabs: the snoozed tabs lead, so one is reachable with no tab left.
     let snoozed: Vec<Item> = crate::tabs::snooze::rows(s, matches);
     let none = closed.is_empty() && recent.is_empty() && snoozed.is_empty();

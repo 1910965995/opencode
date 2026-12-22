@@ -1,8 +1,8 @@
-//! What a row shows around its words: a session's avatar and age, a command's keys, and the
+//! What a row shows around its words: a session's age or activity, a command's keys, and the
 //! Unhide and Unarchive buttons.
 
 use opencode_i18n::t;
-use opencode_kit::model::{Project, SessionInfo};
+use opencode_kit::model::SessionInfo;
 use opencode_kit::servers::ServerKey;
 use opencode_ui::focus::FocusExt as _;
 use opencode_ui::keycap::{self, Size as KeycapSize, Tone as KeycapTone};
@@ -14,14 +14,6 @@ use rune::{El, Tx, row, text};
 use super::{META, width_in};
 use crate::entries::{Action, Entry};
 use crate::{SwitcherHost, SwitcherMode, ui_direction};
-
-/// Project `id` on `server`: the window's own, or another server's the search read.
-pub(super) fn project_of<'a>(s: &'a dyn SwitcherHost, server: &ServerKey, id: &str) -> Option<&'a Project> {
-    if *server == s.active_server() {
-        return s.project(id);
-    }
-    s.switcher().remotes.iter().find(|r| r.server == *server).and_then(|r| r.project(id))
-}
 
 fn unhide_target(s: &dyn SwitcherHost, e: &Entry) -> Option<(ServerKey, String)> {
     if !matches!(s.switcher().mode, SwitcherMode::Sessions | SwitcherMode::Archived | SwitcherMode::QuickOpen) {
@@ -67,29 +59,23 @@ pub(super) fn row_button<H: SwitcherHost + 'static>(s: &H, p: &Pal, e: &Entry) -
     Some((shell.on_press(move |s: &mut H, tx: &mut Tx| crate::unarchive::unarchive_row(s, &server, &id, tx)), w))
 }
 
-/// A session's project avatar, with the open-tab bar 6 before it and the unread dot on its corner,
-/// and its age, or the activity ring while it works (`PaletteSessionRow`).
-pub(super) fn session_parts(s: &dyn SwitcherHost, p: &Pal, e: &Entry, id: &str, project: Option<&Project>, remote: Option<&SessionInfo>) -> (Option<El>, Option<(El, f32)>) {
-    let (marks, open) = match &e.action {
-        Action::RemoteSession { server, .. } => (s.remote_session_marks(server, id, remote), false),
-        _ => (crate::cached_session_marks(s, id), remote.is_none() && s.is_session_open(id)),
+/// A session's age, or the activity ring while it works (`PaletteSessionRow`).
+pub(super) fn session_parts(s: &dyn SwitcherHost, p: &Pal, e: &Entry, id: &str, remote: Option<&SessionInfo>) -> Option<(El, f32)> {
+    let marks = match &e.action {
+        Action::RemoteSession { server, .. } => s.remote_session_marks(server, id, remote),
+        _ => crate::cached_session_marks(s, id),
     };
-    // The open session reads itself, so only a request waiting in it marks it. Another server's
-    // session is unread as its server last said.
-    let unread = !marks.busy && (marks.attention || (marks.unread && !open));
-    let avatar = s.session_avatar(p, project, &e.description, e.open, unread);
     if marks.busy {
         let ring = row().key("meta").size(14.0, 16.0).center().child(activity_ring(p));
-        return (Some(avatar), Some((ring, 14.0)));
+        return Some((ring, 14.0));
     }
-    let meta = e.updated.map(|at| {
+    e.updated.map(|at| {
         let ago = relative_time(s.now_minute_ms(), at);
         let w = width_in(&ago, &[], META, ui_direction());
         // The full date shows on hover (`Tooltip` over `command-palette-meta`).
         let full = opencode_i18n::date::format(opencode_i18n::date::Style::MonthDayYearTime, opencode_ui::style::moment(rune::LocalTime::at(at)));
         (text(ago).key("meta").font(META).color(p.muted).help(full), w)
-    });
-    (Some(avatar), meta)
+    })
 }
 
 /// `getRelativeTime` (`shell/time.ts`): "Just now", "5m ago", "3h ago", "2d ago", then the local

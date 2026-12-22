@@ -274,8 +274,8 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     let groups = s.home_groups(selected);
     let (nav_ids, nav_ids_ver) = row::cached_nav_ids(&groups, open);
     let snap = list::HomeStatusSnap::of(s);
-    // Each row: `ps-3 pe-3`, the 16 pt avatar and `gap-1.5` before its labels.
-    let labels_w = (width - 12.0 - 12.0 - 16.0 - row::ROW_GAP).max(0.0);
+    // Each row: `ps-3 pe-3`.
+    let labels_w = (width - 12.0 - 12.0).max(0.0);
 
     // `sticky top-0 bg-base pb-1 pt-6 md:pb-3 md:pt-12`.
     let mut header = col().key("home-sessions-header").w_full().pt(tier.pick(24.0, 48.0)).pb(tier.pick(4.0, 12.0)).fill(p.bg_base).sticky_top(0.0);

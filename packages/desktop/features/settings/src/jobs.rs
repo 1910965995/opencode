@@ -69,7 +69,6 @@ pub enum SettingsRequest {
         field: ProjectField,
         body: Value,
     },
-    PatchProjectIcon { server: ServerKey, id: String, color: String, mime: &'static str, handle: rune::FileHandle },
     RenameProject {
         server: ServerKey,
         id: String,
@@ -380,13 +379,6 @@ pub async fn execute_request(srv: &Server, request: SettingsRequest) -> Settings
         SettingsRequest::PatchProject { server, id, field, body } => {
             let updated = patch_project(srv, &id, body).await.ok().flatten();
             SettingsReply::ProjectPatched { server, id, field, updated }
-        }
-        SettingsRequest::PatchProjectIcon { server, id, color, mime, handle } => {
-            let updated = match crate::pages::project::read_icon_patch(&color, mime, &handle).await {
-                Some(body) => patch_project(srv, &id, body).await.ok().flatten(),
-                None => None,
-            };
-            SettingsReply::ProjectPatched { server, id, field: ProjectField::Icon, updated }
         }
         SettingsRequest::RenameProject { server: _, id, name } => {
             SettingsReply::ProjectRenamed { result: patch_project(srv, &id, json!({ "name": name })).await }

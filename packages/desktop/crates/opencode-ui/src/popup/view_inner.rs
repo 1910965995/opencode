@@ -227,7 +227,6 @@ fn build_item_opt(
     is_active: bool,
     role: &'static str,
     custom_glyph: Option<El>,
-    project_badge: Option<El>,
 ) -> Opt {
     let o = Opt::new(row_key(&i.id), i.title.clone())
         .role(if i.radio { "menuitemradio" } else { role })
@@ -311,12 +310,8 @@ fn build_item_opt(
     } else {
         o
     };
-    let o = match i.diff {
+    match i.diff {
         Some((a, d)) => o.after(diff_note(p, a, d)),
-        None => o,
-    };
-    match project_badge {
-        Some(badge) => o.lead(badge),
         None => o,
     }
 }
@@ -467,7 +462,6 @@ pub(super) struct BuildParams {
 pub(super) struct BuildHooks<'a> {
     pub(super) app_icon: &'a dyn Fn(&str) -> Option<El>,
     pub(super) status_indicator: &'a dyn Fn(Indicator) -> Option<El>,
-    pub(super) project_badge: &'a dyn Fn(&str) -> Option<El>,
     pub(super) item_row: &'a dyn Fn(popover::Look, Opt, usize) -> El,
     pub(super) sub_row: &'a dyn Fn(popover::Look, Opt, usize) -> El,
 }
@@ -503,10 +497,6 @@ pub(super) fn build_inner(p: &Pal, menu: &Menu, params: BuildParams, hooks: &Bui
                     Some(Glyph::Status(ind)) => (hooks.status_indicator)(*ind),
                     _ => None,
                 };
-                let project_badge = i
-                    .project
-                    .as_deref()
-                    .and_then(|dir| (hooks.project_badge)(dir));
                 let o = build_item_opt(
                     p,
                     menu.card,
@@ -514,7 +504,6 @@ pub(super) fn build_inner(p: &Pal, menu: &Menu, params: BuildParams, hooks: &Bui
                     params.active == Some(n),
                     role,
                     custom_glyph,
-                    project_badge,
                 );
                 let row = (hooks.item_row)(item_look, o, n);
                 list.row(if i.enabled { takes_focus(row) } else { row });

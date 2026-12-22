@@ -36,7 +36,6 @@ const TITLE_FIT_SLACK: f32 = 2.0;
 #[derive(Clone, Copy)]
 pub(super) struct RowCtx<'a> {
     pal_key: (usize, u64, bool, bool, bool, u16),
-    icons_ver: (u64, u64),
     scale_bits: u32,
     font_epoch: u64,
     locale_id: &'static str,
@@ -56,8 +55,6 @@ pub(super) struct RowCtx<'a> {
 
 impl<'a> RowCtx<'a> {
     pub(super) fn new(s: &'a App, p: &Pal, show_hints: bool, virtual_band: bool) -> Self {
-        // Keep enclosing `sidebar-list` subscribed to async project-icon loads even on per-row hits.
-        let _ = &*s.appearance_state.icons;
         let sidebar_w = *s.sidebar_w;
         let hover_none = session_view::style::hover_none();
         let actions = &s.settings.new_navigation.row_actions;
@@ -72,10 +69,6 @@ impl<'a> RowCtx<'a> {
         let now_minute_ms = shown.time.then(|| s.now_minute_ms());
         Self {
             pal_key: (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp()),
-            icons_ver: (
-                rune::Tracked::id(&s.appearance_state.icons),
-                rune::Tracked::version(&s.appearance_state.icons),
-            ),
             scale_bits: session_view::scroller::device_scale().to_bits(),
             font_epoch: rune::text::font_epoch(),
             locale_id: opencode_i18n::locale().id(),
@@ -374,7 +367,6 @@ struct PillBuilt {
 
 #[allow(clippy::too_many_arguments)]
 fn build_pill(
-    s: &App,
     p: &Pal,
     m: &TabMeta<'_>,
     uid: Option<&Rc<str>>,
@@ -386,12 +378,12 @@ fn build_pill(
     lifted: bool,
     drag_count: Option<usize>,
     preview_only: bool,
-    bare: bool,
 ) -> PillBuilt {
     let avatar = match (m.draft, m.shortcut) {
-        (true, Some(n)) => draft_avatar(p, m.active, n, show_hints),
-        (true, None) => icon(&crate::view::tab_strip::DRAFT_PENCIL, 16.0).color(if m.active { p.icon } else { p.icon_muted }),
-        (false, _) => crate::icons::tab_badge(s, p, m.face.project, project_label(m.face.project, m.face.dir), m.shortcut, show_hints),
+        (true, Some(n)) => Some(draft_avatar(p, m.active, n, show_hints)),
+        (true, None) => Some(icon(&crate::view::tab_strip::DRAFT_PENCIL, 16.0).color(if m.active { p.icon } else { p.icon_muted })),
+        (false, Some(n)) if show_hints => Some(crate::icons::shortcut_badge(p, n)),
+        (false, _) => None,
     };
     let status = row_status(m).map(|st| status_mark(p, st));
     let has_status = status.is_some();
@@ -425,7 +417,6 @@ fn build_pill(
     };
     // Actions (Recent's `inline_actions`) show on hover left of the slot's ✕; with none turned on,
     // the row is as it always was.
-    let has_avatar = m.draft || (!bare && m.line2.design.tile());
     let acts_end = SLOT_END + SLOT + tail_extra + ACTION_GAP;
     // When the 42×20 touch pair is active, trim trailing inline actions that would collide with
     // the leading avatar at narrow sidebar widths (all actions stay in the row's context menu).
@@ -580,8 +571,7 @@ fn build_pill(
         .radius(6.0)
         .fill(if preview_only { p.bg_deep } else { Color::TRANSPARENT })
         .child(super::look::wash(fill))
-        // The project's avatar leads only while its name isn't shown, as Recent's tile does.
-        .children(has_avatar.then(|| el().size(16.0, 16.0).center().a11y_hidden().child(avatar)));
+        .children(avatar.map(|a| el().size(16.0, 16.0).center().a11y_hidden().child(a)));
     let pill = if two {
         let line1 = row().key("line1").w_full().h(16.0).gap(8.0).center_y().child(title).children(speaker).children(draft_badge);
         pill.child(col().key("lines").grow(1.0).shrink().min_w(0.0).gap(LINE_GAP).child(line1).children(line2))
@@ -630,7 +620,7 @@ pub(super) fn preview_tab(
     let shown = super::look::shown(s);
     let now_minute_ms = shown.time.then(|| s.now_minute_ms());
     let meta = tab_meta(s, t, nav_order, active, None, true, shown, now_minute_ms, &[], bare);
-    let built = build_pill(s, p, &meta, None, 0.0, None, show_hints, session_view::style::hover_none(), None, lifted, drag_count, true, bare);
+    let built = build_pill(p, &meta, None, 0.0, None, show_hints, session_view::style::hover_none(), None, lifted, drag_count, true);
     let row_h = built.row_h;
     let two = row_h > super::ROW_H;
     let stacked = drag_count.map(|_| {
@@ -660,7 +650,6 @@ fn close_tab_label(title: &str) -> String {
 
 #[allow(clippy::too_many_arguments)]
 fn build_tab_row(
-    s: &App,
     p: &Pal,
     m: &TabMeta<'_>,
     index: usize,
@@ -672,10 +661,10 @@ fn build_tab_row(
 ) -> El {
     let hidden_by_preview = place.hidden;
     let is_editing = editing.is_some();
-    let has_avatar = m.draft || (!place.bare && m.line2.design.tile());
+    let has_avatar = m.draft || (ctx.show_hints && m.shortcut.is_some());
     let touch_cap = ctx.touch_caps.map(|(with_av, no_av)| if has_avatar { with_av } else { no_av });
     let uid: Rc<str> = Rc::from(m.uid);
-    let built = build_pill(s, p, m, Some(&uid), ctx.sidebar_w, touch_cap, ctx.show_hints, ctx.hover_none, editing, false, None, false, place.bare);
+    let built = build_pill(p, m, Some(&uid), ctx.sidebar_w, touch_cap, ctx.show_hints, ctx.hover_none, editing, false, None, false);
     let row_h = built.row_h;
     let anchor: Rc<str> = with_prefixed_key("sec-tab-", m.uid, |k| Rc::from(k));
     let layout_uid = Rc::clone(&uid);
@@ -758,13 +747,13 @@ pub(super) fn tab_row(
     let shift = if place.hidden { 0.0 } else { sec::state(s).drag.tab_shift(uid) };
     if editing.is_some() || place.hidden || place.over || shift != 0.0 {
         return with_prefixed_key("sec-slot-", uid, |slot_key| {
-            build_tab_row(s, p, &meta, index, ctx, place, shift, slot_key, editing)
+            build_tab_row(p, &meta, index, ctx, place, shift, slot_key, editing)
         });
     }
 
     let touch_fit_count = ctx.touch_caps.and_then(|(with_av, no_av)| {
         row_status(&meta)?;
-        let cap = if meta.draft || (!place.bare && meta.line2.design.tile()) {
+        let cap = if meta.draft || (ctx.show_hints && meta.shortcut.is_some()) {
             with_av
         } else {
             no_av
@@ -773,19 +762,16 @@ pub(super) fn tab_row(
             .as_ref()
             .map(|(row, actions)| fit_actions(row, actions, usize::from(cap)).1)
     });
-    let project_key = meta.face.project.map(|pr| {
-        (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str(), pr.icon.source(&pr.id), pr.icon.color.as_str())
-    });
     let mut h = DefaultHasher::new();
     (
-        (ctx.pal_key, ctx.icons_ver, ctx.scale_bits, ctx.font_epoch, ctx.locale_id),
+        (ctx.pal_key, ctx.scale_bits, ctx.font_epoch, ctx.locale_id),
         (ctx.hover_none, ctx.reduced_motion, ctx.virtual_band, ctx.show_hints, ctx.sidebar_w.to_bits(), touch_fit_count),
         (uid, t.server.as_str(), t.id.as_str(), meta.draft, index, meta.heard, place.bare, place.moved),
-        (meta.active, meta.picked, meta.marked, meta.raw_mark, meta.muted, meta.has_draft, meta.shortcut, meta.face.title.as_str(), meta.face.dir, project_key),
+        (meta.active, meta.picked, meta.marked, meta.raw_mark, meta.muted, meta.has_draft, meta.shortcut, meta.face.title.as_str(), meta.face.dir),
         (&meta.line2, meta.act.as_ref().map(|(row, actions)| (row.activity, row.hideable, *actions))),
     )
         .hash(&mut h);
     with_prefixed_key("sec-slot-", uid, |slot_key| {
-        rune::memo(slot_key, h.finish(), || build_tab_row(s, p, &meta, index, ctx, place, 0.0, slot_key, None))
+        rune::memo(slot_key, h.finish(), || build_tab_row(p, &meta, index, ctx, place, 0.0, slot_key, None))
     })
 }

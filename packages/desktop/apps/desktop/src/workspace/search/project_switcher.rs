@@ -13,8 +13,7 @@ use opencode_kit::model::Project;
 use opencode_kit::servers::ServerKey;
 use opencode_servers::ServerConn;
 use rune::machine::Attempt;
-use rune::{El, KeyEvent, Tracked, Tx};
-use session_view::palette::Pal;
+use rune::{KeyEvent, Tracked, Tx};
 
 use crate::pickers::PickerHost as _;
 use super::split::{self, ProjectAction, Target};
@@ -343,10 +342,6 @@ impl ProjectSwitcherHost for App {
         {
             self.composer.focused = true;
         }
-    }
-
-    fn project_badge(&self, p: &Pal, project: Option<&Project>, name: &str) -> El {
-        crate::icons::badge(self, p, project, name)
     }
 
     fn handle_shortcut(&mut self, ev: &KeyEvent, tx: &mut Tx) -> bool {

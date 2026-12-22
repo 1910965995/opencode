@@ -36,7 +36,6 @@ fn narrow_tabs_trigger(s: &App, p: &Pal) -> El {
     if s.narrow_state().tabs.is_open() {
         return crate::narrow::tabs::trigger(s, p);
     }
-    let _ = &*s.appearance_state.icons;
     let current = s.current_tab();
     let home = current.is_none() && s.home_shown();
     let count = s.tab_count();
@@ -46,10 +45,6 @@ fn narrow_tabs_trigger(s: &App, p: &Pal) -> El {
         opencode_i18n::locale().id(),
         opencode_ui::scroller::device_scale().to_bits(),
         opencode_ui::style::touch_controls(),
-        (
-            rune::Tracked::id(&s.appearance_state.icons),
-            rune::Tracked::version(&s.appearance_state.icons),
-        ),
         count,
         current.as_deref(),
         home,
@@ -63,16 +58,7 @@ fn narrow_tabs_trigger(s: &App, p: &Pal) -> El {
             face.title.as_str(),
             status,
             face.dir,
-            face.project.map(|pr| {
-                (
-                    pr.id.as_str(),
-                    pr.name.as_str(),
-                    pr.directory.as_str(),
-                    pr.icon.url.as_str(),
-                    pr.icon.override_url.as_str(),
-                    pr.icon.color.as_str(),
-                )
-            }),
+            face.project.map(|pr| (pr.id.as_str(), pr.name.as_str(), pr.directory.as_str())),
         )
             .hash(&mut h);
     }

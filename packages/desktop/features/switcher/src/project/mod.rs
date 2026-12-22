@@ -18,9 +18,8 @@ use opencode_kit::model::{Project, project_git};
 use opencode_kit::servers::ServerKey;
 use opencode_search::query::{Highlight, HighlightEvent};
 use opencode_ui::keymap::Bind;
-use opencode_ui::palette::Pal;
 use rune::machine::{Attempt, Seq};
-use rune::{El, Key, KeyEvent, PointerEvent, TextEdit, Tx};
+use rune::{Key, KeyEvent, PointerEvent, TextEdit, Tx};
 use rune_kit::search::{FoldScratch, FoldSearcher};
 
 pub use branches::{List as BranchList, apply_answer as apply_branch_answer, open_git_location};
@@ -100,7 +99,6 @@ pub trait ProjectSwitcherHost: opencode_kernel::AppEnv + opencode_kernel::AppOve
     }
     /// Restores composer focus after closing the project switcher when `restore_composer` is true.
     fn after_project_switcher_close(&mut self, _restore_composer: bool) {}
-    fn project_badge(&self, p: &Pal, project: Option<&Project>, name: &str) -> El;
     fn handle_shortcut(&mut self, _ev: &KeyEvent, _tx: &mut Tx) -> bool {
         false
     }

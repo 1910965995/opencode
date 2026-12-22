@@ -42,10 +42,10 @@ pub const SLOT_H: f32 = ROW_H + REACH * 2.0;
 pub const HEAD_H: f32 = 28.0;
 /// Two-line session row pill height: matches `shell::navigation::row::TWO_LINE_H` (asserted in `opencode-desktop`).
 pub const TWO_LINE_H: f32 = 47.0;
-pub const SECTION_GAP: f32 = 18.0;
+pub const SECTION_GAP: f32 = 9.0;
 
 /// Settled section framing, shared by the view, overlay drag preview, and hit-testing
-/// (`measure`): 18 pt clear spacing around section headers, nothing drawn, and how many
+/// (`measure`): 9 pt clear spacing around section headers, nothing drawn, and how many
 /// lines a session's row takes (Show on row adds a second; drafts keep one).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SectionStyle {

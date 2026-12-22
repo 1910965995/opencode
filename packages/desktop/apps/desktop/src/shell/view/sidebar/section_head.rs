@@ -15,7 +15,7 @@ pub(crate) const NAV_GAP: f32 = 20.0;
 /// `Projects` header gap so Manual and Recent lay out identically.
 pub(crate) const LIST_HEADER_GAP: f32 = 3.0;
 /// Space above every section after the first (matching `opencode_runtime::sections::model::SECTION_GAP`).
-pub(crate) const GROUP_GAP: f32 = 18.0;
+pub(crate) const GROUP_GAP: f32 = 9.0;
 /// Gap between a project header and its first session (matches `ROW_GAP` so toggling grouping
 /// keeps row spacing steady).
 pub(crate) const GROUP_BODY_GAP: f32 = 3.0;

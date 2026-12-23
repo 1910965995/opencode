@@ -277,6 +277,7 @@ impl RowSpec {
                     let favicons = (chip.is_some() && ctx.sources_icons).then(|| s.media_store().markdown.version());
                     let footer_ver = s.message_footer_version();
                     let footer_info = (footer_ver != 0).then(|| super::tail::turn_footer_info(t, reply.unwrap_or(anchor), true)).flatten();
+                    let reply_actions_ver = reply.map(|i| s.reply_actions_version(&t.session, t.messages[i].id())).unwrap_or(0);
                     let ids = (t.messages[anchor].id(), reply.map(|i| t.messages[i].id()));
                     let turn_media_ver = (!*interrupted && reply.is_some() && s.transcript_media())
                         .then(|| s.turn_media_stamp(t, reply.unwrap_or(anchor), ctx.media_cfg, ctx.detail));
@@ -287,7 +288,7 @@ impl RowSpec {
                     let ver = (
                         cx.base, ids,
                         ([*interrupted, *sources, keep_copy, draining], sealing, extra.to_bits(), turn),
-                        s.copied_stamp(), (meta, chip), (favicons, footer_ver, footer_info, turn_media_ver),
+                        s.copied_stamp(), (meta, chip), (favicons, footer_ver, footer_info, reply_actions_ver, turn_media_ver),
                     );
                     let ver_hash = stamp_cache::hash_content_ver(stamp_cache::TAG_TURN_FOOTER, ver);
                     if let Some(w) = cache && !ctx.assistive && sealing.is_none() && !draining {
@@ -471,6 +472,7 @@ mod ops {
         fn sources_of(&self, t: &Transcript, i: usize) -> Option<Chip>;
         fn media_store(&self) -> &MediaStore;
         fn message_footer_version(&self) -> u64;
+        fn reply_actions_version(&self, session: &str, id: &str) -> u64;
         fn transcript_media(&self) -> bool;
         fn turn_media_stamp(&self, t: &Transcript, idx: usize, media_cfg: u64, detail: Detail) -> u64;
         fn clock(&self) -> f64;
@@ -537,6 +539,7 @@ mod ops {
         fn sources_of(&self, t: &Transcript, i: usize) -> Option<Chip> { parts::sources_of(self, t, i) }
         fn media_store(&self) -> &MediaStore { <S as TimelineHost>::media_store(self) }
         fn message_footer_version(&self) -> u64 { <S as TimelineHost>::message_footer_version(self) }
+        fn reply_actions_version(&self, session: &str, id: &str) -> u64 { <S as TimelineHost>::reply_actions_version(self, session, id) }
         fn transcript_media(&self) -> bool { <S as TimelineHost>::transcript_media(self) }
         fn turn_media_stamp(&self, t: &Transcript, idx: usize, media_cfg: u64, detail: Detail) -> u64 { crate::media::turn::turn_media_stamp(self, t, idx, media_cfg, detail) }
         fn clock(&self) -> f64 { <S as TimelineHost>::clock(self) }

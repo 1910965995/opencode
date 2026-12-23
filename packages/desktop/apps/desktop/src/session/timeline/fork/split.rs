@@ -97,6 +97,7 @@ impl HistoryOverlay {
 pub(crate) enum PendingAction {
     OpenFork { restore_composer: bool },
     ForkFrom { session: String, message_id: String },
+    ForkFromReply { session: String, message_id: String },
     OpenJump { restore_composer: bool },
     NavigateMessage { offset: i32 },
     UndoLast,
@@ -128,7 +129,7 @@ impl PendingAction {
     }
     fn target_session(&self) -> Option<&str> {
         match self {
-            Self::ForkFrom { session, .. } | Self::RewindTo { session, .. }
+            Self::ForkFrom { session, .. } | Self::ForkFromReply { session, .. } | Self::RewindTo { session, .. }
             | Self::ToggleMessageMenu { session, .. } | Self::RecallOnLimit { session, .. }
             | Self::RecallRecentLimit { session } => Some(session.as_str()),
             Self::UndoRewind(undo) => Some(undo.session.as_str()),
@@ -158,6 +159,7 @@ pub(crate) struct HistoryModule {
     pub(crate) init_state: fn(&mut App),
     pub(crate) fork_can_session: fn(&App) -> bool,
     pub(crate) fork_from: fn(&mut App, &str, &str, &mut Tx) -> bool,
+    pub(crate) fork_from_reply: fn(&mut App, &str, &str, &mut Tx) -> bool,
     pub(crate) fork_open: fn(&mut App, &mut Tx) -> bool,
     pub(crate) fork_close: fn(&mut App, bool),
     pub(crate) fork_key: fn(&mut App, &KeyEvent, &mut Tx) -> bool,
@@ -192,6 +194,8 @@ pub(crate) struct HistoryModule {
     pub(crate) rewind_inbox_changed: fn(&mut App, &str),
     pub(crate) rewind_user_actions: fn(&App, &Pal, &str, &str) -> Option<El>,
     pub(crate) rewind_user_actions_version: fn(&App, &str, &str) -> u64,
+    pub(crate) rewind_reply_actions: fn(&App, &Pal, &str, &str) -> Option<El>,
+    pub(crate) rewind_reply_actions_version: fn(&App, &str, &str) -> u64,
     pub(crate) rewind_message_items: fn(&App, &str, &str, Menu) -> Option<Menu>,
     pub(crate) rewind_run_message_item: fn(&mut App, &str, &str, &str, &mut Tx),
     pub(crate) rewind_recall_on_limit: fn(&mut App, &str, &Value) -> bool,
@@ -259,6 +263,7 @@ fn build_module() -> HistoryModule {
         init_state: init_state_impl,
         fork_can_session: |s| fork::can_fork_session(s),
         fork_from: |s, sid, mid, tx| fork::fork_from(s, sid, mid, tx),
+        fork_from_reply: |s, sid, mid, tx| fork::fork_from_reply(s, sid, mid, tx),
         fork_open: |s, tx| fork::open(s, tx),
         fork_close: |s, restore| fork::close(s, restore),
         fork_key: |s, ev, tx| fork::key(s, ev, tx),
@@ -293,6 +298,8 @@ fn build_module() -> HistoryModule {
         rewind_inbox_changed: |s, sid| rewind::inbox_changed(s, sid),
         rewind_user_actions: rewind::user_actions::<App>,
         rewind_user_actions_version: |s, sid, id| rewind::user_actions_version(s, sid, id),
+        rewind_reply_actions: rewind::reply_actions::<App>,
+        rewind_reply_actions_version: |s, sid, id| rewind::reply_actions_version(s, sid, id),
         rewind_message_items: |s, sid, mid, menu| rewind::message_items(s, sid, mid, menu),
         rewind_run_message_item: |s, sid, mid, id, tx| rewind::run_message_item(s, sid, mid, id, tx),
         rewind_recall_on_limit: |s, sid, data| rewind::limit_recall::recall_on_limit(s, sid, data),
@@ -498,6 +505,7 @@ fn replay_pending(s: &mut App, m: HistoryModule, action: PendingAction, tx: &mut
             let _opened = (m.fork_open)(s, tx);
         }
         PendingAction::ForkFrom { session, message_id } => { s.unpack_all_cold(&session); let _started = (m.fork_from)(s, &session, &message_id, tx); }
+        PendingAction::ForkFromReply { session, message_id } => { s.unpack_all_cold(&session); let _started = (m.fork_from_reply)(s, &session, &message_id, tx); }
         PendingAction::OpenJump { restore_composer } => {
             if restore_composer && s.has_composer() { s.composer.focused = true; }
             let id = crate::message_nav::displayed_session_id(s).map(str::to_owned);

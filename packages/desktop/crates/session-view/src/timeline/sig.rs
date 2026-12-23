@@ -95,6 +95,7 @@ mod ops {
         fn reply_meta_stamp(&self, t: &Transcript, i: usize) -> u64 { parts::reply_meta_stamp(self, t, i) }
         fn is_copied_prefixed(&self, prefix: &str, suffix: &str) -> bool { crate::copied::is_copied_prefixed(self, prefix, suffix) }
         fn message_footer_version(&self) -> u64 { <S as TimelineHost>::message_footer_version(self) }
+        fn reply_actions_version(&self, session: &str, id: &str) -> u64 { <S as TimelineHost>::reply_actions_version(self, session, id) }
         fn transcript_media(&self) -> bool { <S as TimelineHost>::transcript_media(self) }
         fn turn_media_stamp(&self, t: &Transcript, idx: usize, media_cfg: u64, detail: Detail) -> u64 {
             crate::media::turn::turn_media_stamp(self, t, idx, media_cfg, detail)

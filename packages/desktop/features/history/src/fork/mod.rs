@@ -7,6 +7,8 @@
 //! prompt back in its composer ready to edit and send. One fork runs at a time (`machine.rs`).
 
 pub mod machine;
+mod reply;
+pub use reply::fork_from_reply;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -296,7 +298,7 @@ pub fn fork_target(host: &mut dyn ForkHost, session: &str, target: Target, tx: &
                 let h: &dyn ForkHost = host;
                 draft_from_message_with(&message_id, &body, |sid| h.mention_title(sid), |val| h.resolve_skill_id(val).map(str::to_owned))
             };
-            Boundary::Before { message: message_id, draft }
+            Boundary::Before { message: message_id, draft: Some(draft) }
         }
     };
     let surface = match host.fork().modal {

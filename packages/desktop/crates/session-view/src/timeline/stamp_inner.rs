@@ -603,6 +603,7 @@ pub(super) struct TurnTailHashInputs<'a> {
     pub(super) meta: Option<u64>,
     pub(super) hint: u64,
     pub(super) footer_ver: u64,
+    pub(super) reply_actions_ver: u64,
     pub(super) turn_media_ver: Option<u64>,
     pub(super) working: &'a crate::working::Working,
     pub(super) knobs: &'a rune_knobs::Knobs,
@@ -663,7 +664,7 @@ pub(super) fn hash_turn_tail_ver(t: &Transcript, inp: TurnTailHashInputs<'_>) ->
         (inp.lane, working_ver, inp.fade_ver, frozen.as_deref()),
         tail_geom,
         (inp.sources, inp.favicons, inp.meta),
-        (inp.hint, inp.footer_ver, footer_info, inp.turn_media_ver),
+        (inp.hint, inp.footer_ver, inp.reply_actions_ver, footer_info, inp.turn_media_ver),
     );
     hash_content_ver(TAG_TURN_TAIL, ver)
 }
@@ -694,6 +695,7 @@ pub(super) trait SigHashOps: 'static {
     fn reply_meta_stamp(&self, t: &Transcript, i: usize) -> u64;
     fn is_copied_prefixed(&self, prefix: &str, suffix: &str) -> bool;
     fn message_footer_version(&self) -> u64;
+    fn reply_actions_version(&self, session: &str, id: &str) -> u64;
     fn transcript_media(&self) -> bool;
     fn turn_media_stamp(&self, t: &Transcript, idx: usize, media_cfg: u64, detail: crate::detail::Detail) -> u64;
     fn knobs(&self) -> &rune_knobs::Knobs;
@@ -780,13 +782,14 @@ pub(super) fn turn_tail_ver_hash(s: &dyn SigHashOps, c: &TailHashCall<'_>) -> u6
         .map(|i| s.reply_meta_stamp(t, i));
     let copied = s.is_copied_prefixed("copy-", copy_id);
     let footer_ver = s.message_footer_version();
+    let reply_actions_ver = reply.map(|i| s.reply_actions_version(session, t.messages[i].id())).unwrap_or(0);
     let turn_media_ver = (shown && !interrupted && s.transcript_media())
         .then(|| s.turn_media_stamp(t, reply.unwrap_or(anchor), ctx.media_cfg, ctx.detail));
     hash_turn_tail_ver(
         t,
         TurnTailHashInputs {
             ctx, base, run, copy_id, tail_detail, reply, anchor, is_active, copied, lane, fade_ver,
-            sources, favicons, meta, hint, footer_ver, turn_media_ver, working: w, knobs: s.knobs(),
+            sources, favicons, meta, hint, footer_ver, reply_actions_ver, turn_media_ver, working: w, knobs: s.knobs(),
         },
     )
 }

@@ -12,6 +12,8 @@
 
 pub mod machine;
 pub mod limit_recall;
+mod actions;
+pub use actions::{reply_actions, reply_actions_version};
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -153,6 +155,7 @@ pub trait RewindHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback {
     fn queue_pending(&mut self, _session: &str, _message_id: &str, _tx: &mut Tx) {}
     fn withdraw_pending(&mut self, _session: &str, _message_id: &str, _tx: &mut Tx) {}
     fn fork_from_message(&mut self, _session: &str, _message_id: &str, _tx: &mut Tx) {}
+    fn fork_from_reply(&mut self, _session: &str, _message_id: &str, _tx: &mut Tx) {}
 }
 
 fn on_server<R>(host: &mut dyn RewindHost, server: &str, f: impl FnOnce(&mut dyn RewindHost) -> R) -> Option<R> {
@@ -530,10 +533,10 @@ pub fn inbox_changed(host: &mut dyn RewindHost, sid: &str) {
 /// The key of message `id`'s footer actions, which its menu opens from.
 fn menu_key(id: &str) -> String { format!("user-menu-{id}") }
 
-/// A delivered prompt's actions after Copy in its hover footer (`message-content.tsx:440-498`'s
-/// items as buttons): Fork from here, then Undo on the newest prompt or Revert to here on an older
-/// one, where the session can rewind (a subagent's can't fork or rewind). The row carries the menu's
-/// key, so [`toggle_message_menu`] opens the menu from it. Its right-click menu has the rest.
+/// A delivered prompt's action after Copy in its hover footer (`message-content.tsx:440-498`'s
+/// items as buttons): Undo on the newest prompt or Revert to here on an older one, where the
+/// session can rewind (a subagent's can't rewind). The row carries the menu's key, so
+/// [`toggle_message_menu`] opens the menu from it. Its right-click menu has the rest.
 pub fn user_actions<H: RewindHost + 'static>(host: &H, p: &Pal, session: &str, id: &str) -> Option<El> {
     if session.is_empty() || !can_rewind_session(host, session) { return None; }
     let busy = host.rewind().busy_on(host.rewind_server(), session);
@@ -552,13 +555,12 @@ pub fn user_actions<H: RewindHost + 'static>(host: &H, p: &Pal, session: &str, i
             b.on_press(move |s: &mut H, tx: &mut Tx| run_message_item(s, &sid, &mid, item, tx))
         }
     };
-    let fork = button("fork", opencode_i18n::t!("ui.message.forkMessage"), &ic::FORK, "fork");
     let revert = if latest {
         button("revert", opencode_i18n::t!("ui.message.undoMessage"), &ic::OUTLINE_UNDO, "revert")
     } else {
         button("revert", opencode_i18n::t!("ui.message.revertMessage"), &ic::RESET, "revert")
     };
-    Some(rune::row().key(menu_key(id)).gap(4.0).center_y().child(fork).child(revert))
+    Some(rune::row().key(menu_key(id)).gap(4.0).center_y().child(revert))
 }
 
 /// What [`user_actions`] shows for prompt `id`, for its row's memo key.

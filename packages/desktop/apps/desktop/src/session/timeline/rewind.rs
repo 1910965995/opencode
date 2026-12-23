@@ -82,6 +82,18 @@ pub fn user_actions_version(s: &App, session: &str, id: &str) -> u64 {
     #[cfg(not(all(target_arch = "wasm32", rune_wasm_split)))] { 0 }
 }
 
+pub fn reply_actions(s: &App, p: &Pal, session: &str, id: &str) -> Option<El> {
+    if let Some(m) = split::ready_module(s) { return (m.rewind_reply_actions)(s, p, session, id); }
+    #[cfg(all(target_arch = "wasm32", rune_wasm_split))] { unloaded_reply_actions(s, p, session, id) }
+    #[cfg(not(all(target_arch = "wasm32", rune_wasm_split)))] { None }
+}
+
+pub fn reply_actions_version(s: &App, session: &str, id: &str) -> u64 {
+    if let Some(m) = split::ready_module(s) { return (m.rewind_reply_actions_version)(s, session, id); }
+    #[cfg(all(target_arch = "wasm32", rune_wasm_split))] { unloaded_reply_actions_version(s, session, id) }
+    #[cfg(not(all(target_arch = "wasm32", rune_wasm_split)))] { 0 }
+}
+
 pub fn message_items(s: &App, session: &str, mid: &str, menu: Menu) -> Option<Menu> {
     if let Some(m) = split::ready_module(s) { return (m.rewind_message_items)(s, session, mid, menu); }
     #[cfg(all(target_arch = "wasm32", rune_wasm_split))] { unloaded_message_items(s, session, mid, menu) }
@@ -203,6 +215,7 @@ impl RewindHost for App {
     fn queue_pending(&mut self, session: &str, message_id: &str, tx: &mut Tx) { App::queue_pending(self, session, message_id, tx); }
     fn withdraw_pending(&mut self, session: &str, message_id: &str, tx: &mut Tx) { App::withdraw(self, session, message_id, tx); }
     fn fork_from_message(&mut self, session: &str, message_id: &str, tx: &mut Tx) { let _started = App::fork_from(self, session, message_id, tx); }
+    fn fork_from_reply(&mut self, session: &str, message_id: &str, tx: &mut Tx) { let _started = App::fork_reply(self, session, message_id, tx); }
 }
 
 impl App {
@@ -644,19 +657,38 @@ fn unloaded_user_actions(s: &App, p: &Pal, session: &str, id: &str) -> Option<El
         labeled.child(icon(glyph, 14.0).color(p.icon_muted))
             .on_press(move |app: &mut App, tx: &mut Tx| run_message_item(app, &sid, &mid, item, tx))
     };
-    let fork = button("fork", opencode_i18n::t!("ui.message.forkMessage"), &ic::FORK, "fork");
     let revert = if latest {
         button("revert", opencode_i18n::t!("ui.message.undoMessage"), &ic::OUTLINE_UNDO, "revert")
     } else {
         button("revert", opencode_i18n::t!("ui.message.revertMessage"), &ic::RESET, "revert")
     };
-    Some(row().key(format!("user-menu-{id}")).gap(4.0).center_y().child(fork).child(revert))
+    Some(row().key(format!("user-menu-{id}")).gap(4.0).center_y().child(revert))
 }
 
 #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
 fn unloaded_user_actions_version(s: &App, session: &str, id: &str) -> u64 {
     if session.is_empty() || !is_root_session(s, session) { return 0; }
     1 | (u64::from(latest_visible_user_id(s, session) == Some(id)) << 1) | (u64::from(crate::speech::listening(s)) << 3)
+}
+
+#[cfg(all(target_arch = "wasm32", rune_wasm_split))]
+fn unloaded_reply_actions(s: &App, p: &Pal, session: &str, id: &str) -> Option<El> {
+    if session.is_empty() || !is_root_session(s, session) { return None; }
+    let turn = crate::speech::listening(s)
+        .then(|| s.transcripts.get(session).and_then(|t| t.hot_index_of(id).map(|i| session_view::timeline::message_turn(t, i))))
+        .flatten();
+    let (sid, mid) = (session.to_owned(), id.to_owned());
+    let label = opencode_i18n::t!("ui.message.forkMessage");
+    let base = session_view::timeline::user_action_button(p, format!("fork-{id}"), label);
+    let labeled = match turn { Some(n) => base.label(format!("{label} ({n})")), None => base };
+    Some(labeled.child(icon(&ic::FORK, 14.0).color(p.icon_muted))
+        .on_press(move |app: &mut App, tx: &mut Tx| { let _started = App::fork_reply(app, &sid, &mid, tx); }))
+}
+
+#[cfg(all(target_arch = "wasm32", rune_wasm_split))]
+fn unloaded_reply_actions_version(s: &App, session: &str, _id: &str) -> u64 {
+    if session.is_empty() || !is_root_session(s, session) { return 0; }
+    1 | (u64::from(crate::speech::listening(s)) << 2)
 }
 
 #[cfg(all(target_arch = "wasm32", rune_wasm_split))]

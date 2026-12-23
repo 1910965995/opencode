@@ -704,6 +704,14 @@ impl session_view::TimelineHost for App {
         let _paused = rune::tracked::Paused::new();
         rewind::user_actions_version(self, session, id)
     }
+    fn reply_actions(&self, p: &palette::Pal, session: &str, id: &str) -> Option<rune::El> {
+        let _paused = rune::tracked::Paused::new();
+        rewind::reply_actions(self, p, session, id)
+    }
+    fn reply_actions_version(&self, session: &str, id: &str) -> u64 {
+        let _paused = rune::tracked::Paused::new();
+        rewind::reply_actions_version(self, session, id)
+    }
     fn user_status(&self, p: &palette::Pal, id: &str) -> Option<rune::El> {
         let _paused = rune::tracked::Paused::new();
         send_failed::footer(self, p, id)

@@ -171,9 +171,10 @@ impl ForkState {
         {
             total = total.saturating_add(session.capacity());
             if let fork_m::Boundary::Before { message, draft } = boundary {
-                total = total
-                    .saturating_add(message.capacity())
-                    .saturating_add(saved_draft_bytes(draft, seen_bytes));
+                total = total.saturating_add(message.capacity());
+                if let Some(draft) = draft {
+                    total = total.saturating_add(saved_draft_bytes(draft, seen_bytes));
+                }
             }
         }
         total

@@ -19,6 +19,7 @@
   "rune.a11y.turnFromEnd": "Prompt {{turn}} de {{turns}} carregados: {{text}}",
   "rune.a11y.working": "Trabalhando",
   "rune.activity.read": "Leu",
+  "rune.activity.running": "Trabalhando",
   "rune.attach.failed": "Não foi possível anexar um arquivo",
   "rune.attach.folder": "{{name}} é uma pasta. Só é possível anexar arquivos.",
   "rune.attach.pickerTitle": "Anexar imagens e arquivos",

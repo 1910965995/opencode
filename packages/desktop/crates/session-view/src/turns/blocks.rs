@@ -13,7 +13,7 @@ pub(super) use inner::{
 use std::borrow::Cow;
 use std::fmt::Write as _;
 
-use rune::{El, col};
+use rune::{El, col, row, text};
 
 use std::collections::{HashMap, HashSet};
 
@@ -24,7 +24,7 @@ use crate::TimelineHost;
 use crate::activity::{event_row, label as activity};
 use crate::detail::Category;
 use crate::palette::Pal;
-use crate::style::{ThoughtStreamMeta, reasoning_in_row};
+use crate::style::{ThoughtStreamMeta, UI, reasoning_in_row};
 use crate::tools::script::ScriptOutputMeta;
 
 /// Between a script and its own file changes inside an open group: 16 (`--timeline-gap-s`).
@@ -372,7 +372,30 @@ pub fn thought_row<S: TimelineHost>(
     fade: f32,
     pt: f32,
 ) -> El {
-    thought_row_with_stream(s, p, steps, &[], live, thinking, fade, pt)
+    thought_row_with_stream(s, p, steps, &[], live, thinking, fade, pt, None)
+}
+
+#[inline(never)]
+fn live_status_header(p: &Pal, elapsed: &str) -> El {
+    row()
+        .key("live-status")
+        .w_full()
+        .h(28.0)
+        .center_y()
+        .gap(6.0)
+        .child(
+            text(opencode_i18n::t!("rune.activity.running").to_owned())
+                .key("state")
+                .font(UI)
+                .color(p.muted),
+        )
+        .child(text("\u{00b7}").key("dot").font(UI).color(p.muted))
+        .child(
+            text(elapsed.to_owned())
+                .key("time")
+                .font(UI.features("\"tnum\""))
+                .color(p.faint),
+        )
 }
 
 /// Like [`thought_row`], threading per-part incremental Markdown streaming metadata into
@@ -387,6 +410,7 @@ pub(crate) fn thought_row_with_stream<S: TimelineHost>(
     thinking: bool,
     fade: f32,
     pt: f32,
+    live_elapsed: Option<&str>,
 ) -> El {
     let inner = thoughts_in_row(
         s,
@@ -399,7 +423,8 @@ pub(crate) fn thought_row_with_stream<S: TimelineHost>(
         crate::style::sticky_top(),
         None,
     );
-    inner::thought_row_wrap(inner, pt)
+    let header = live_elapsed.map(|elapsed| live_status_header(p, elapsed));
+    inner::thought_row_wrap(inner, pt, header)
 }
 
 /// Standalone calls block with its bottom overhang trim applied (`Block::Calls`).

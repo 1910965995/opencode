@@ -1,6 +1,6 @@
 //! Activity group summary labels and rolling odometer counts as self-verbed train cars:
 //! `Read 2 files, 1 search` -> `Ran 1 command · Read 2 files, 1 search` ->
-//! `Edited a.rs, b.rs · Ran 2 commands · Read 2 files, 1 search`.
+//! `Edited 2 files · Ran 2 commands · Read 2 files, 1 search`.
 //!
 //! Motion grammar (one unified `SLIDE` = Motion `{ visualDuration: 0.30, bounce: 0.0 }` clock):
 //! - Digits (`1 -> 2 -> 3`): vertical linear-masked `RollingText` wheels.
@@ -362,8 +362,16 @@ pub(super) fn activity_words<S: TimelineHost>(
     // discard Pass 1 and run a full second view/commit/text pass on every tab switch and scroll.
     let label = failed.then(|| crate::activity::script_notice::outcome_label(opencode_kit::model::Outcome::Error));
     let elapsed = activity_elapsed(s, session, turn_start);
+    let running = elapsed.as_ref().is_some_and(|e| e.running);
+    let running_word = opencode_i18n::t!("rune.activity.running");
     let mut reserved = label.as_deref().map_or(0.0, |t| crate::activity::tag_width(t) + 6.0);
-    if let Some(time) = elapsed.as_deref() {
+    if running {
+        reserved += rune::text::measure(running_word, &[], UI, None).0
+            + 6.0
+            + rune::text::measure("\u{00b7}", &[], UI, None).0
+            + 6.0;
+    }
+    if let Some(time) = elapsed.as_ref().map(|e| e.label.as_str()) {
         reserved += 6.0
             + rune::text::measure("\u{00b7}", &[], UI, None).0
             + 6.0
@@ -374,8 +382,14 @@ pub(super) fn activity_words<S: TimelineHost>(
     if elapsed.is_none() && label.is_none() {
         return words;
     }
-    let mut line = row().shrink().min_w(0.0).center_y().gap(6.0).child(words);
-    if let Some(time) = elapsed {
+    let mut line = row().shrink().min_w(0.0).center_y().gap(6.0);
+    if running {
+        line = line
+            .child(text(running_word.to_owned()).key("running").font(UI).color(p.muted))
+            .child(text("\u{00b7}").key("run-dot").font(UI).color(p.muted));
+    }
+    line = line.child(words);
+    if let Some(time) = elapsed.map(|e| e.label) {
         line = line
             .child(text("\u{00b7}").key("time-dot").font(UI).color(p.muted))
             .child(text(time).key("time").font(UI.features("\"tnum\"")).color(p.faint));
@@ -386,7 +400,7 @@ pub(super) fn activity_words<S: TimelineHost>(
     line
 }
 
-fn activity_elapsed<S: TimelineHost>(s: &S, session: &str, turn_start: usize) -> Option<String> {
+fn activity_elapsed<S: TimelineHost>(s: &S, session: &str, turn_start: usize) -> Option<super::TurnElapsed> {
     let executing = s.is_session_executing(session);
     let now = if executing { s.now_ms_untracked().max(s.now_second_ms()) } else { 0 };
     s.with_transcript(session, |t| super::turn_elapsed_label(t, turn_start, executing, now)).flatten()

@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Dodatak nije pokrenut. Ponovo ga učitajte ili omogućite da biste izvršavali izraze.",
   "rune.plugins.inspector.missing": "Ovaj dodatak više nije učitan.",
   "rune.activity.read": "Pročitano",
+  "rune.activity.running": "U tijeku",
   "rune.outbox.retryNow": "Pokušaj ponovo sada",
   "rune.outbox.editInComposer": "Uredi u uređivaču",
   "rune.plugins.trust.title": "Omogućiti dodatak \"{{name}}\"?",

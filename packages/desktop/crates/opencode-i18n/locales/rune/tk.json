@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Plagin işlemeýär. Aňlatmalary ýerine ýetirmek üçin ony täzeden ýükläň ýa-da işjeňleşdiriň.",
   "rune.plugins.inspector.missing": "Bu plagin indi ýüklenen däl.",
   "rune.activity.read": "Okaldy",
+  "rune.activity.running": "Işleýär",
   "rune.outbox.retryNow": "Häzir täzeden synanyş",
   "rune.outbox.editInComposer": "Ýazgy meýdançasynda redaktirle",
   "rune.plugins.trust.title": "\"{{name}}\" plaginini işjeňleşdirmelimi?",

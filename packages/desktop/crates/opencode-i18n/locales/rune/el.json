@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Το πρόσθετο δεν εκτελείται. Επαναφορτώστε ή ενεργοποιήστε το για να αξιολογήσετε εκφράσεις.",
   "rune.plugins.inspector.missing": "Αυτό το πρόσθετο δεν είναι πλέον φορτωμένο.",
   "rune.activity.read": "Διάβασε",
+  "rune.activity.running": "Εργασία",
   "rune.outbox.retryNow": "Επανάληψη τώρα",
   "rune.outbox.editInComposer": "Επεξεργασία στον συντάκτη",
   "rune.plugins.trust.title": "Ενεργοποίηση του πρόσθετου «{{name}}»;",

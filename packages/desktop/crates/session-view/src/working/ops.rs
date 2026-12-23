@@ -735,7 +735,7 @@ fn arm(s: &dyn WorkingOps, clock: f64, tx: &mut Tx) {
 fn arm_elapsed_tick(s: &dyn WorkingOps, w: &Working, clock: f64, tx: &mut Tx) {
     let target = if tx.window_visible() {
         s.active_session_id()
-            .filter(|id| s.is_session_executing(id))
+            .filter(|id| s.is_session_executing(id) || s.is_session_live(id))
             .and_then(|_| {
                 let now_ms = s.now_ms();
                 (now_ms > 0).then(|| {

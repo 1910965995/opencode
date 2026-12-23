@@ -71,6 +71,7 @@ pub(super) struct ThoughtBuildArgs {
     pub(super) adaptive: bool,
     pub(super) release_floor: bool,
     pub(super) room: f32,
+    pub(super) live_elapsed: Option<String>,
 }
 
 pub(super) struct CallsBuildArgs {
@@ -89,6 +90,7 @@ pub(super) struct GroupFallbackArgs {
 pub(super) trait TurnRowOps: 'static {
     fn expanded(&self) -> &Disclosures;
     fn now_second_ms(&self) -> i64;
+    fn live_elapsed(&self, t: &Transcript, message: usize) -> Option<String>;
     fn transcript_media(&self) -> bool;
     fn resolve_plan(&self, c: &TurnCall<'_>, group: &Rc<GroupLocs>, flags: [bool; 3]) -> Option<Rc<GroupPlan>>;
     fn new_deps(&self, session: &str, steps: &[Step<'_>]) -> Dependencies;
@@ -477,6 +479,16 @@ fn memo_thought_row(
         return None;
     };
     let (msg, index) = (*msg, *index);
+    let live_elapsed = (live
+        && thinking
+        && !crate::activity::rules::thought_has_prior_header(c.t, start, *first, &c.ctx.detail))
+        .then(|| s.live_elapsed(c.t, start))
+        .flatten();
+    let live_elapsed_hash = live_elapsed.as_deref().map(|label| {
+        let mut h = DefaultHasher::new();
+        label.hash(&mut h);
+        h.finish()
+    });
     let expanded = s.expanded();
     let (open, shutting, settled_open) = if expanded.none_touched() {
         (default_open, false, default_open)
@@ -603,6 +615,7 @@ fn memo_thought_row(
         }),
         stream_ver: row_streaming
             .then_some((adaptive, release_floor, room.to_bits(), c.ctx.experiments_ver)),
+        live_elapsed: live_elapsed_hash,
     });
     if let Some(write) = c.cache
         && !live
@@ -623,6 +636,7 @@ fn memo_thought_row(
                     adaptive,
                     release_floor,
                     room,
+                    live_elapsed,
                 },
             )
         };

@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "الإضافة لا تعمل حاليًا. أعد تحميلها أو فعّلها لتقييم التعبيرات.",
   "rune.plugins.inspector.missing": "لم تعد هذه الإضافة محمّلة.",
   "rune.activity.read": "قرأ",
+  "rune.activity.running": "جارٍ العمل",
   "rune.outbox.retryNow": "إعادة المحاولة الآن",
   "rune.outbox.editInComposer": "تعديل في المحرر",
   "rune.plugins.trust.title": "تفعيل الإضافة \"{{name}}\"؟",

@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Le plugin n'est pas en cours d'exécution. Rechargez-le ou activez-le pour évaluer des expressions.",
   "rune.plugins.inspector.missing": "Ce plugin n'est plus chargé.",
   "rune.activity.read": "Lu",
+  "rune.activity.running": "En cours",
   "rune.outbox.retryNow": "Réessayer maintenant",
   "rune.outbox.editInComposer": "Modifier dans la zone de saisie",
   "rune.plugins.trust.title": "Activer le plugin « {{name}} » ?",

@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "پلگ اِن نہیں چل رہا ہے۔ ایکسپریشنز چلانے کے لیے اسے دوبارہ لوڈ یا فعال کریں۔",
   "rune.plugins.inspector.missing": "یہ پلگ اِن اب لوڈ نہیں ہے۔",
   "rune.activity.read": "پڑھا",
+  "rune.activity.running": "کام جاری ہے",
   "rune.outbox.retryNow": "ابھی دوبارہ کوشش کریں",
   "rune.outbox.editInComposer": "کمپوزر میں ترمیم کریں",
   "rune.plugins.trust.title": "پلگ ان \"{{name}}\" کو فعال کریں؟",

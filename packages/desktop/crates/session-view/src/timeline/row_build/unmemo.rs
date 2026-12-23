@@ -44,6 +44,7 @@ struct UnmemoThoughtArgs {
     adaptive: bool,
     release_floor: bool,
     room: f32,
+    live_elapsed: Option<String>,
 }
 
 mod ops {
@@ -51,7 +52,7 @@ mod ops {
     use std::ops::Range;
     use std::rc::Rc;
 
-    use opencode_kit::model::{ToolPayload, ToolStatus};
+    use opencode_kit::model::{ToolPayload, ToolStatus, Transcript};
     use rune::El;
 
     use super::super::super::super::GroupLocs;
@@ -68,6 +69,7 @@ mod ops {
 
     pub(super) trait UnmemoOps: 'static {
         fn timeline_detail(&self) -> Detail;
+        fn live_elapsed(&self, t: &Transcript, message: usize) -> Option<String>;
         fn full_codemode(&self, session: &str) -> bool;
         fn flatten_code_mode(&self) -> bool;
         fn expanded(&self) -> &Disclosures;
@@ -90,6 +92,12 @@ mod ops {
 
     impl<S: TimelineHost> UnmemoOps for S {
         fn timeline_detail(&self) -> Detail { <S as TimelineHost>::timeline_detail(self) }
+        fn live_elapsed(&self, t: &Transcript, message: usize) -> Option<String> {
+            let now = <S as TimelineHost>::now_ms_untracked(self).max(<S as TimelineHost>::now_second_ms(self));
+            crate::turns::elapsed_at_message(t, message, true, now)
+                .filter(|e| e.running)
+                .map(|e| e.label)
+        }
         fn full_codemode(&self, session: &str) -> bool { <S as TimelineHost>::full_codemode(self, session) }
         fn flatten_code_mode(&self) -> bool { <S as TimelineHost>::flatten_code_mode(self) }
         fn expanded(&self) -> &Disclosures { <S as TimelineHost>::expanded(self) }
@@ -117,7 +125,7 @@ mod ops {
         fn build_thought(&self, c: &UnmemoCall<'_>, p: &Pal, steps: &[Step<'_>], meta: &[ThoughtStreamMeta], a: UnmemoThoughtArgs) -> El {
             c.spec.wrap_thought(
                 self, steps, a.row_streaming, a.adaptive, a.release_floor, a.room,
-                turns::thought_row_with_stream(self, p, steps, meta, a.live, a.thinking, c.fade, c.span.pt),
+                turns::thought_row_with_stream(self, p, steps, meta, a.live, a.thinking, c.fade, c.span.pt, a.live_elapsed.as_deref()),
             )
         }
         fn build_calls(&self, c: &UnmemoCall<'_>, p: &Pal, steps: &[Step<'_>], (ckind, live, after): (turns::Calls, bool, bool), out_after: &ScriptOutputs<'_>) -> El {
@@ -251,6 +259,13 @@ fn build_turn_unmemoized_inner(
                 } else {
                     0.0
                 };
+                let live_elapsed = (live
+                    && *thinking
+                    && group.first().is_some_and(|first| {
+                        !crate::activity::rules::thought_has_prior_header(c.t, start, *first, &detail)
+                    }))
+                    .then(|| s.live_elapsed(c.t, start))
+                    .flatten();
                 return s.build_thought(
                     c,
                     p,
@@ -263,6 +278,7 @@ fn build_turn_unmemoized_inner(
                         adaptive,
                         release_floor,
                         room,
+                        live_elapsed,
                     },
                 );
             }

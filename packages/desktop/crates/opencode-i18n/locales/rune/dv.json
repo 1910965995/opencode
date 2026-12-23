@@ -166,6 +166,7 @@
   "rune.plugins.inspector.repl.notRunning": "ޕްލަގިން ހިނގަމުން ނުދޭ. އެކްސްޕްރެޝަންތައް އިވެލުއޭޓްކުރުމަށް ރީލޯޑްކުރޭ ނުވަތަ އެނޭބަލްކުރޭ.",
   "rune.plugins.inspector.missing": "މި ޕްލަގިން މިހާރު ލޯޑްވެފައެއް ނެތް.",
   "rune.activity.read": "ކީ",
+  "rune.activity.running": "މަސައްކަތް ކުރަމުން",
   "rune.outbox.retryNow": "މިހާރު އަލުން ޖައްސަވާ",
   "rune.outbox.editInComposer": "ކޮމްޕޯޒަރުގައި އެޑިޓްކުރައްވާ",
   "rune.plugins.trust.title": "\"{{name}}\" ޕްލަގިން އެނޭބަލްކުރަންވީތޯ؟",

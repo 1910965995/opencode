@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "افزونه در حال اجرا نیست. برای ارزیابی عبارات، آن را دوباره بارگذاری یا فعال کنید.",
   "rune.plugins.inspector.missing": "این افزونه دیگر بارگذاری نشده است.",
   "rune.activity.read": "خواند",
+  "rune.activity.running": "در حال کار",
   "rune.outbox.retryNow": "تلاش دوباره اکنون",
   "rune.outbox.editInComposer": "ویرایش در کادر پیام",
   "rune.plugins.trust.title": "افزونه «{{name}}» فعال شود؟",

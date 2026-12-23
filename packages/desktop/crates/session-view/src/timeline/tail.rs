@@ -193,6 +193,7 @@ pub(super) struct Lane {
     pub copy: bool,
     pub mask: Option<[bool; 3]>,
     pub words: &'static str,
+    pub elapsed: Option<String>,
     pub heading: Option<String>,
     pub preview: Option<String>,
     pub retry: Option<(String, String)>,
@@ -292,6 +293,8 @@ mod ops {
         fn tail_state(&self, session: &str, run: SessionRunState, flags: (bool, bool), anchor: &Message) -> TurnTailState;
         fn thought_row(&self, t: &Transcript, busy: bool, activity: Option<LiveActivity>) -> bool;
         fn thought_preview(&self, t: &Transcript) -> Option<String>;
+        fn turn_elapsed(&self, t: &Transcript, anchor: usize) -> Option<crate::turns::TurnElapsed>;
+        fn has_activity_header(&self, t: &Transcript, anchor: usize) -> bool;
         fn session_revert(&self, session: &str) -> Option<&str>;
         fn open_retry_copy(&self, t: &Transcript, revert: Option<&str>) -> Option<(String, String)>;
         fn working_status(&self, run: SessionRunState) -> &'static str;
@@ -334,6 +337,18 @@ mod ops {
                 &detail,
                 <S as TimelineHost>::is_session_executing(self, &t.session),
             )
+        }
+        fn turn_elapsed(&self, t: &Transcript, anchor: usize) -> Option<crate::turns::TurnElapsed> {
+            let now = <S as TimelineHost>::now_ms_untracked(self).max(<S as TimelineHost>::now_second_ms(self));
+            let shown = t.visible_len(<S as TimelineHost>::session_revert(self, &t.session));
+            let anchor = anchor.min(shown.saturating_sub(1));
+            crate::turns::elapsed_at_message(t, anchor, true, now)
+        }
+        fn has_activity_header(&self, t: &Transcript, anchor: usize) -> bool {
+            let detail = <S as TimelineHost>::timeline_detail(self);
+            let shown = t.visible_len(<S as TimelineHost>::session_revert(self, &t.session));
+            let anchor = anchor.min(shown.saturating_sub(1));
+            crate::activity::rules::has_activity_header(t, anchor, &detail)
         }
         fn session_revert(&self, session: &str) -> Option<&str> { <S as TimelineHost>::session_revert(self, session) }
         fn open_retry_copy(&self, t: &Transcript, revert: Option<&str>) -> Option<(String, String)> {
@@ -394,7 +409,16 @@ fn lane_state_inner(
     let retry = (state.status() == Some(LiveActivity::Retrying))
         .then(|| s.open_retry_copy(t, s.session_revert(session)))
         .flatten();
-    let words = s.working_status(run);
+    let elapsed = (working && !s.has_activity_header(t, anchor))
+        .then(|| s.turn_elapsed(t, anchor))
+        .flatten()
+        .filter(|e| e.running)
+        .map(|e| e.label);
+    let words = if elapsed.is_some() && state.status() == Some(LiveActivity::Working) {
+        opencode_i18n::t!("rune.activity.running")
+    } else {
+        s.working_status(run)
+    };
     let mask = (s.active_session_id() == Some(session)).then(|| {
         let w = s.working_state();
         let f = &w.fades;
@@ -406,7 +430,7 @@ fn lane_state_inner(
         f.note_track_owner(session);
         f.visible_mask(tk)
     });
-    Lane { state, working, thought_row, copy, mask, words, heading, preview, retry }
+    Lane { state, working, thought_row, copy, mask, words, elapsed, heading, preview, retry }
 }
 
 /// A nonblank trailing thought owns a measured Thought row, even when grouped.
@@ -461,6 +485,7 @@ fn turn_tail_inner(
     let delay = state.mask.is_some_and(|m| m[1] || m[2]);
     let mut activity = Activity::Label {
         words: state.words,
+        elapsed: state.elapsed,
         heading: state.heading,
         preview: state.preview,
         retry: state.retry,
@@ -570,16 +595,17 @@ fn status_row_inner(
     wipe: Option<&Fades>, pair: Option<(El, El)>, tracks: bool, quiet: bool,
 ) -> El {
     use crate::working::{H, LANE, ROW_TOP};
-    let (words, heading, preview, retry) = match activity {
-        Activity::Label { words, heading, preview, retry } => {
-            (*words, heading.as_deref(), preview.as_deref(), retry.as_ref())
+    let (words, elapsed, heading, preview, retry) = match activity {
+        Activity::Label { words, elapsed, heading, preview, retry } => {
+            (*words, elapsed.as_deref(), heading.as_deref(), preview.as_deref(), retry.as_ref())
         }
-        Activity::Empty => ("", None, None, None),
+        Activity::Empty => ("", None, None, None, None),
     };
     // Sealed and live tails can share a run. Their drums must never share a reel.
     let mut status_pair = row().key("status-pair").h(H).center_y().gap(0.0);
     if let Some((word_el, heading_el)) = pair {
-        if heading.is_some_and(|h| !h.is_empty())
+        if elapsed.is_some()
+            || heading.is_some_and(|h| !h.is_empty())
             || preview.is_some_and(|p| !p.is_empty())
             || retry.is_some()
         {
@@ -652,17 +678,24 @@ fn status_row<S: TimelineHost>(
     let launch = fades.filter(|_| landing && !quiet);
     let wipe = launch.filter(|_| s.smooth_timeline() && opencode_i18n::direction() != opencode_i18n::Direction::Rtl);
     let pair = (working || drawn || hint.is_some()).then(|| {
-        let (words, heading_text, preview_text) = match activity {
-            Activity::Label { words, heading, preview, .. } => {
-                (*words, heading.as_deref().unwrap_or_default(), preview.as_deref())
+        let (words, elapsed_text, heading_text, preview_text) = match activity {
+            Activity::Label { words, elapsed, heading, preview, .. } => {
+                (*words, elapsed.as_deref(), heading.as_deref().unwrap_or_default(), preview.as_deref())
             }
-            Activity::Empty => ("", "", None),
+            Activity::Empty => ("", None, "", None),
         };
         with_stack_key_parts(&[session, "\0", turn_key], |drum| {
             let word = crate::working::row(s, p, session, working, words, fades.map(|_| drum)).key("working");
             // The pair owns the fade, including when its contents return.
             let word_el = crate::working::reveal(s, wipe, words, word)
                 .transition(rune::Transition::none()).instant_entrances();
+            let word_el = match elapsed_text {
+                Some(elapsed) => row().key("status-words").center_y().shrink().min_w(0.0).gap(6.0)
+                    .child(word_el)
+                    .child(text("\u{00b7}").key("time-dot").font(UI).color(p.muted))
+                    .child(text(elapsed.to_owned()).key("time").font(UI.features("\"tnum\"")).color(p.faint)),
+                None => word_el,
+            };
             let heading_el = match preview_text.filter(|p| !p.is_empty()) {
                 Some(preview) => thought_preview(p, preview),
                 None => crate::working::heading_row_edge(

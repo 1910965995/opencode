@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "ปลั๊กอินไม่ได้ทำงานอยู่ โหลดซ้ำหรือเปิดใช้งานเพื่อประเมินผลนิพจน์",
   "rune.plugins.inspector.missing": "ปลั๊กอินนี้ไม่ได้โหลดอยู่อีกต่อไป",
   "rune.activity.read": "อ่าน",
+  "rune.activity.running": "การทำงาน",
   "rune.outbox.retryNow": "ลองใหม่ตอนนี้",
   "rune.outbox.editInComposer": "แก้ไขในช่องเขียนข้อความ",
   "rune.plugins.trust.title": "เปิดใช้งานปลั๊กอิน \"{{name}}\" หรือไม่?",

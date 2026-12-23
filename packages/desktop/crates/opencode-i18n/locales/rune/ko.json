@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "플러그인이 실행 중이 아닙니다. 표현식을 평가하려면 다시 로드하거나 활성화하세요.",
   "rune.plugins.inspector.missing": "이 플러그인은 더 이상 로드되어 있지 않습니다.",
   "rune.activity.read": "읽음",
+  "rune.activity.running": "일하고 있는",
   "rune.outbox.retryNow": "지금 재시도",
   "rune.outbox.editInComposer": "입력창에서 편집",
   "rune.plugins.trust.title": "\"{{name}}\" 플러그인을 활성화하시겠습니까?",

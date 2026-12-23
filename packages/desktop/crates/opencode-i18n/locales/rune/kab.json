@@ -767,6 +767,7 @@
   "rune.renderer.restartUnavailable.title": "Ulac asekker tikkelt-nniḍen deg teskant",
   "rune.renderer.restartUnavailable.description": "Isenfal n renderer ur ttwaseklasen ara deg tɣimiyin n fixture neɣ n demo.",
   "rune.activity.read": "Yeɣra",
+  "rune.activity.running": "Ixeddem",
   "rune.outbox.retryNow": "Ɛreḍ tikkelt-nniḍen tura",
   "rune.outbox.editInComposer": "Ẓreg deg umaẓrag n yiznan",
   "rune.plugins.trust.title": "Ad tesremdeḍ azegrir \"{{name}}\"?",

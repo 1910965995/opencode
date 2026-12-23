@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Plugin သည် လုပ်ဆောင်နေခြင်း မရှိပါ။ Expression များကို တွက်ချက်စစ်ဆေးရန် ၎င်းကို ပြန်လည်တင်ပါ သို့မဟုတ် ဖွင့်ပါ။",
   "rune.plugins.inspector.missing": "ဤ plugin ကို တင်ထားခြင်း မရှိတော့ပါ။",
   "rune.activity.read": "ဖတ်ခဲ့သည်",
+  "rune.activity.running": "အလုပ်လုပ်တယ်။",
   "rune.outbox.retryNow": "ယခု ထပ်ကြိုးစားပါ",
   "rune.outbox.editInComposer": "စာရေးကွက်တွင် တည်းဖြတ်ပါ",
   "rune.plugins.trust.title": "\"{{name}}\" ပလပ်အင်ကို ဖွင့်မလား?",

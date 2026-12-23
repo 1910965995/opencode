@@ -29,7 +29,7 @@ mod ops {
     use std::ops::Range;
     use std::rc::Rc;
 
-    use opencode_kit::model::{ToolPayload, ToolStatus};
+    use opencode_kit::model::{ToolPayload, ToolStatus, Transcript};
     use rune::El;
 
     use super::super::super::group_hash::plan::Dependencies;
@@ -53,6 +53,12 @@ mod ops {
     impl<S: TimelineHost> TurnRowOps for S {
         fn expanded(&self) -> &Disclosures { <S as TimelineHost>::expanded(self) }
         fn now_second_ms(&self) -> i64 { <S as TimelineHost>::now_second_ms(self) }
+        fn live_elapsed(&self, t: &Transcript, message: usize) -> Option<String> {
+            let now = <S as TimelineHost>::now_ms_untracked(self).max(<S as TimelineHost>::now_second_ms(self));
+            crate::turns::elapsed_at_message(t, message, true, now)
+                .filter(|e| e.running)
+                .map(|e| e.label)
+        }
         fn transcript_media(&self) -> bool { <S as TimelineHost>::transcript_media(self) }
         fn resolve_plan(&self, c: &TurnCall<'_>, group: &Rc<GroupLocs>, [live, after, mounted]: [bool; 3]) -> Option<Rc<GroupPlan>> {
             group_hash::plan::resolve(self, c.t, &c.spec.key, c.span.start, group, live, after, mounted).map(|p| p.plan)
@@ -135,7 +141,7 @@ mod ops {
         fn build_thought(&self, c: &TurnCall<'_>, p: &Pal, steps: &[Step<'_>], meta: &[ThoughtStreamMeta], a: ThoughtBuildArgs) -> El {
             c.spec.wrap_thought(
                 self, steps, a.row_streaming, a.adaptive, a.release_floor, a.room,
-                turns::thought_row_with_stream(self, p, steps, meta, a.live, a.thinking, c.ctx.fade, c.span.pt),
+                turns::thought_row_with_stream(self, p, steps, meta, a.live, a.thinking, c.ctx.fade, c.span.pt, a.live_elapsed.as_deref()),
             )
         }
         fn tools_aux(&self, cx: RowMemoContext<'_>, steps: &[Step<'_>]) -> ToolsAuxStamp<'_> {

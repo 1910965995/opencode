@@ -3,10 +3,11 @@
 //! setting that places it), a mode (what the agent was doing, which names its group: Explored,
 //! Edited, Ran, Used) and a layout (a line of activity, a file, or work that runs on).
 
-use opencode_kit::model::{ToolFileSummary, ToolStatus, ToolSummary};
+use opencode_kit::model::{Message, Part, ToolFileSummary, ToolPayload, ToolStatus, ToolSummary, Transcript};
 use serde_json::Value;
 
-use crate::detail::Category;
+use crate::detail::{Category, Detail, Placement};
+use crate::turns::Loc;
 
 /// What the agent was doing with a call (`ToolMode`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,6 +111,49 @@ pub fn stopped_msg(status: &ToolStatus, message: Option<&str>) -> bool {
 /// Whether the user stopped a call, by stopping the turn or cancelling its command (`toolStopped`).
 pub fn stopped_summary(status: &ToolStatus, summary: &ToolSummary) -> bool {
     stopped_msg(status, summary.error())
+}
+
+fn tool_has_group_header(name: &str, payload: &ToolPayload, detail: &Detail) -> bool {
+    let rule = rule_summary(name, payload.summary());
+    !rule.hidden
+        && !rule.alone
+        && rule.layout != Layout::Event
+        && detail.placement(rule.category) == Placement::Grouped
+}
+
+/// Whether the turn containing `anchor` already draws an activity group header (the summary line
+/// that carries counts and elapsed time).
+pub(crate) fn has_activity_header(t: &Transcript, anchor: usize, detail: &Detail) -> bool {
+    let end = anchor.saturating_add(1).min(t.messages.len());
+    let start = t.prev_turn_boundary_before(end).map_or(0, |i| i + 1);
+    t.messages[start..end].iter().rev().any(|m| match m {
+        Message::Assistant(a) => a.parts.iter().rev().any(|p| match p {
+            Part::Tool(t) => tool_has_group_header(t.name.as_str(), &t.payload, detail),
+            _ => false,
+        }),
+        _ => false,
+    })
+}
+
+/// Whether a thought block starting at `first` follows any visible grouped tool call in its turn.
+pub(crate) fn thought_has_prior_header(t: &Transcript, turn_start: usize, first: Loc, detail: &Detail) -> bool {
+    let last_entry = turn_start + first.entry as usize;
+    let end = last_entry.saturating_add(1).min(t.messages.len());
+    for (mi, msg) in t.messages.iter().enumerate().take(end).skip(turn_start) {
+        let Message::Assistant(a) = msg else { continue };
+        let limit = if mi == last_entry {
+            (first.part as usize).min(a.parts.len())
+        } else {
+            a.parts.len()
+        };
+        if a.parts[..limit].iter().any(|p| match p {
+            Part::Tool(t) => tool_has_group_header(t.name.as_str(), &t.payload, detail),
+            _ => false,
+        }) {
+            return true;
+        }
+    }
+    false
 }
 
 /// The changes a script made to files, in order, one per change (`scriptChanges`,

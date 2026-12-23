@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Прикључак није покренут. Поново га учитајте или омогућите да бисте извршавали изразе.",
   "rune.plugins.inspector.missing": "Овај прикључак више није учитан.",
   "rune.activity.read": "Прочитано",
+  "rune.activity.running": "У току",
   "rune.outbox.retryNow": "Покушај поново сада",
   "rune.outbox.editInComposer": "Уреди у пољу за унос",
   "rune.plugins.trust.title": "Омогућити додатак „{{name}}“?",

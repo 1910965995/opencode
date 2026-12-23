@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Плагин кор намекунад. Барои иҷрои ифодаҳо онро аз нав бор кунед ё фаъол созед.",
   "rune.plugins.inspector.missing": "Ин плагин дигар боршуда нест.",
   "rune.activity.read": "Хонда шуд",
+  "rune.activity.running": "Кор карда истодааст",
   "rune.outbox.retryNow": "Ҳозир аз нав кӯшиш кунед",
   "rune.outbox.editInComposer": "Дар майдони навиштан таҳрир кунед",
   "rune.plugins.trust.title": "Плагини «{{name}}» фаъол карда шавад?",

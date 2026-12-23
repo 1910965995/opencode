@@ -260,7 +260,7 @@ pub(super) fn has_due_timer<S: TimelineHost>(s: &S, now: f64) -> bool {
 fn arm_elapsed_tick<S: TimelineHost>(s: &S, w: &Working, clock: f64, tx: &mut Tx) {
     let target = if tx.window_visible() {
         s.active_session_id()
-            .filter(|id| s.is_session_executing(id))
+            .filter(|id| s.is_session_executing(id) || s.is_session_live(id))
             .and_then(|_| {
                 let now_ms = s.now_ms_untracked();
                 (now_ms > 0).then(|| {

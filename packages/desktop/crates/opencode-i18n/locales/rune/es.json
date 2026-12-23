@@ -489,6 +489,7 @@
   "rune.plugins.inspector.repl.notRunning": "El plugin no está en ejecución. Recárgalo o actívalo para evaluar expresiones.",
   "rune.plugins.inspector.missing": "Este plugin ya no está cargado.",
   "rune.activity.read": "Leyó",
+  "rune.activity.running": "Trabajando",
   "rune.outbox.retryNow": "Reintentar ahora",
   "rune.outbox.editInComposer": "Editar en el cuadro de redacción",
   "rune.plugins.trust.title": "¿Habilitar el plugin \"{{name}}\"?",

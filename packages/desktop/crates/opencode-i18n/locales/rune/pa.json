@@ -291,6 +291,7 @@
   "session.markRead": "پڑھے ہوئے دا نشان لاؤ",
   "session.markUnread": "نئیں پڑھے ہوئے دا نشان لاؤ",
   "rune.activity.read": "پڑھیا",
+  "rune.activity.running": "کم ہو رہیا اے",
   "rune.outbox.retryNow": "ہن فیر کوشش کرو",
   "rune.outbox.editInComposer": "کمپوزر وچ ترمیم کرو",
   "rune.plugins.trust.title": "پلگ ان \"{{name}}\" فعال کریے؟",

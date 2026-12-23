@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Plugin neběží. Chcete-li vyhodnocovat výrazy, znovu jej načtěte nebo povolte.",
   "rune.plugins.inspector.missing": "Tento plugin již není načten.",
   "rune.activity.read": "Přečteno",
+  "rune.activity.running": "Pracuje",
   "rune.outbox.retryNow": "Zkusit znovu nyní",
   "rune.outbox.editInComposer": "Upravit v editoru zpráv",
   "rune.plugins.trust.title": "Povolit plugin „{{name}}“?",

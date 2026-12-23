@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Vtičnik se ne izvaja. Ponovno ga naložite ali omogočite za ovrednotenje izrazov.",
   "rune.plugins.inspector.missing": "Ta vtičnik ni več naložen.",
   "rune.activity.read": "Prebrano",
+  "rune.activity.running": "Deluje",
   "rune.outbox.retryNow": "Poskusi znova zdaj",
   "rune.outbox.editInComposer": "Uredi v urejevalniku",
   "rune.plugins.trust.title": "Ali želite omogočiti vtičnik »{{name}}«?",

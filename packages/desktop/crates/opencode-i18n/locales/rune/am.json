@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "ተሰኪው እየሰራ አይደለም። መግለጫዎችን ለመገምገም ዳግም ይጫኑት ወይም ያንቁት።",
   "rune.plugins.inspector.missing": "ይህ ተሰኪ ከአሁን በኋላ ተጭኖ አይገኝም።",
   "rune.activity.read": "ተነብቧል",
+  "rune.activity.running": "በመስራት ላይ",
   "rune.outbox.retryNow": "አሁን እንደገና ሞክር",
   "rune.outbox.editInComposer": "በመጻፊያው ውስጥ አርትዕ",
   "rune.plugins.trust.title": "\"{{name}}\" ተሰኪን ማንቃት ይፈልጋሉ?",

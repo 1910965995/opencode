@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Das Plugin wird nicht ausgeführt. Laden Sie es neu oder aktivieren Sie es, um Ausdrücke auszuwerten.",
   "rune.plugins.inspector.missing": "Dieses Plugin ist nicht mehr geladen.",
   "rune.activity.read": "Gelesen",
+  "rune.activity.running": "In Arbeit",
   "rune.outbox.retryNow": "Jetzt erneut versuchen",
   "rune.outbox.editInComposer": "Im Eingabefeld bearbeiten",
   "rune.plugins.trust.title": "Plugin „{{name}}“ aktivieren?",

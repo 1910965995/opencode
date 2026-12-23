@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "ປລັກອິນບໍ່ໄດ້ກຳລັງເຮັດວຽກ. ໂຫຼດໃໝ່ ຫຼື ເປີດໃຊ້ງານເພື່ອປະເມີນຜົນສຳນວນ.",
   "rune.plugins.inspector.missing": "ປລັກອິນນີ້ບໍ່ໄດ້ຖືກໂຫຼດອີກຕໍ່ໄປ.",
   "rune.activity.read": "ອ່ານແລ້ວ",
+  "rune.activity.running": "ເຮັດວຽກ",
   "rune.outbox.retryNow": "ລອງໃໝ່ດຽວນີ້",
   "rune.outbox.editInComposer": "ແກ້ໄຂໃນຊ່ອງຂຽນ",
   "rune.plugins.trust.title": "ເປີດໃຊ້ປລັກອິນ \"{{name}}\" ບໍ?",

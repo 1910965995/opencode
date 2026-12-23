@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "El connector no s'està executant. Recarrega'l o activa'l per avaluar expressions.",
   "rune.plugins.inspector.missing": "Aquest connector ja no està carregat.",
   "rune.activity.read": "Ha llegit",
+  "rune.activity.running": "Treballant",
   "rune.outbox.retryNow": "Torna-ho a provar ara",
   "rune.outbox.editInComposer": "Edita al redactor",
   "rune.plugins.trust.title": "Vols activar el connector «{{name}}»?",

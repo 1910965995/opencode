@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Eklenti çalışmıyor. İfadeleri değerlendirmek için yeniden yükleyin veya etkinleştirin.",
   "rune.plugins.inspector.missing": "Bu eklenti artık yüklü değil.",
   "rune.activity.read": "Okundu",
+  "rune.activity.running": "Çalışma",
   "rune.outbox.retryNow": "Şimdi yeniden dene",
   "rune.outbox.editInComposer": "Oluşturucuda düzenle",
   "rune.plugins.trust.title": "\"{{name}}\" eklentisi etkinleştirilsin mi?",

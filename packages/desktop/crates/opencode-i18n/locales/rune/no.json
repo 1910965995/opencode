@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Programtillegget kjører ikke. Last det inn på nytt eller aktiver det for å evaluere uttrykk.",
   "rune.plugins.inspector.missing": "Dette programtillegget er ikke lenger lastet inn.",
   "rune.activity.read": "Leste",
+  "rune.activity.running": "Arbeider",
   "rune.outbox.retryNow": "Prøv igjen nå",
   "rune.outbox.editInComposer": "Rediger i skrivefeltet",
   "rune.plugins.trust.title": "Aktivere programtillegget «{{name}}»?",

@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Залгаас ажиллахгүй байна. Илэрхийлэл ажиллуулахын тулд дахин ачаалах эсвэл идэвхжүүлнэ үү.",
   "rune.plugins.inspector.missing": "Энэ залгаас ачаалагдахаа больсон байна.",
   "rune.activity.read": "Уншсан",
+  "rune.activity.running": "Ажиллаж байна",
   "rune.outbox.retryNow": "Одоо дахин оролдох",
   "rune.outbox.editInComposer": "Бичих талбарт засах",
   "rune.plugins.trust.title": "\"{{name}}\" нэмэлтийг идэвхжүүлэх үү?",

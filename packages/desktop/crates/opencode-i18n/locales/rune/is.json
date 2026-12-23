@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Viðbótin er ekki í gangi. Endurhladdu eða virkjaðu hana til að meta segðir.",
   "rune.plugins.inspector.missing": "Þessi viðbót er ekki lengur hlaðin.",
   "rune.activity.read": "Las",
+  "rune.activity.running": "Að vinna",
   "rune.outbox.retryNow": "Reyndu aftur núna",
   "rune.outbox.editInComposer": "Breyta í ritli",
   "rune.plugins.trust.title": "Virkja viðbótina „{{name}}“?",

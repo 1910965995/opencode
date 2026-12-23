@@ -22,7 +22,7 @@ pub struct Clause {
     pub text: String,
 }
 
-/// One self-verbed train car (`Edited a.rs, b.rs`, `Ran 2 commands`, `Read 2 files, 1 search`).
+/// One self-verbed train car (`Edited 2 files`, `Ran 2 commands`, `Read 2 files, 1 search`).
 /// Every car keeps its own verb and never renames its clauses when a higher-priority car inserts
 /// in front of it, so surviving cars glide smoothly right as 100% rigid blocks.
 #[derive(Clone, Debug, PartialEq)]
@@ -439,18 +439,10 @@ pub fn activity_with_work<'s>(steps: &[Step<'s>], work: &[Event], script_steps: 
             Mode::Tool => used.clone(),
         }
     };
-    // Up to two edited files are named, more are counted.
     let edit_clauses = || -> Vec<Clause> {
-        if files.len() > 2 {
-            return vec![clause("edit", Some(files.len()), plural!("ui.timeline.activity.files", files.len()))];
-        }
-        files
-            .iter()
-            .map(|p| {
-                let name = crate::tools::file_name(p).to_owned();
-                clause(format!("edit-file-{name}"), None, name)
-            })
-            .collect()
+        (!files.is_empty())
+            .then(|| vec![clause("edit", Some(files.len()), plural!("ui.timeline.activity.files", files.len()))])
+            .unwrap_or_default()
     };
     let main_clauses: Vec<Clause> = match mode {
         Mode::Edit => edit_clauses(),

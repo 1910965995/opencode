@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Shtojca nuk është në ekzekutim. Ringarkoje ose aktivizoje për të vlerësuar shprehje.",
   "rune.plugins.inspector.missing": "Kjo shtojcë nuk është më e ngarkuar.",
   "rune.activity.read": "Lexoi",
+  "rune.activity.running": "Duke punuar",
   "rune.outbox.retryNow": "Riprovo tani",
   "rune.outbox.editInComposer": "Redakto në hartues",
   "rune.plugins.trust.title": "Të aktivizohet shtojca \"{{name}}\"?",

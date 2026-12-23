@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Il plugin non è in esecuzione. Ricaricalo o attivalo per valutare espressioni.",
   "rune.plugins.inspector.missing": "Questo plugin non è più caricato.",
   "rune.activity.read": "Letto",
+  "rune.activity.running": "In elaborazione",
   "rune.outbox.retryNow": "Riprova ora",
   "rune.outbox.editInComposer": "Modifica nel compositore",
   "rune.plugins.trust.title": "Abilitare il plugin \"{{name}}\"?",

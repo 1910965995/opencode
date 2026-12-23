@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Plugin tidak berjalan. Muat ulang atau aktifkan untuk mengevaluasi ekspresi.",
   "rune.plugins.inspector.missing": "Plugin ini tidak lagi dimuat.",
   "rune.activity.read": "Membaca",
+  "rune.activity.running": "Bekerja",
   "rune.outbox.retryNow": "Coba lagi sekarang",
   "rune.outbox.editInComposer": "Sunting di komposer",
   "rune.plugins.trust.title": "Aktifkan plugin \"{{name}}\"?",

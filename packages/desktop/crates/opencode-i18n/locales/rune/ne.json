@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "प्लगइन चलिरहेको छैन। एक्सप्रेसनहरू मूल्याङ्कन गर्न यसलाई पुनः लोड वा सक्षम गर्नुहोस्।",
   "rune.plugins.inspector.missing": "यो प्लगइन अब लोड गरिएको छैन।",
   "rune.activity.read": "पढियो",
+  "rune.activity.running": "काम हुँदै छ",
   "rune.outbox.retryNow": "अहिले पुनः प्रयास गर्नुहोस्",
   "rune.outbox.editInComposer": "कम्पोजरमा सम्पादन गर्नुहोस्",
   "rune.plugins.trust.title": "प्लगइन \"{{name}}\" सक्षम गर्ने हो?",

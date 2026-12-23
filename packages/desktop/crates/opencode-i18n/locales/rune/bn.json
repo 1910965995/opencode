@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "প্লাগইনটি চলছে না। এক্সপ্রেশন মূল্যায়ন করতে এটি রিলোড বা সক্রিয় করুন।",
   "rune.plugins.inspector.missing": "এই প্লাগইনটি আর লোড করা নেই।",
   "rune.activity.read": "পঠিত",
+  "rune.activity.running": "কাজ চলছে",
   "rune.outbox.retryNow": "এখনই আবার চেষ্টা করুন",
   "rune.outbox.editInComposer": "কম্পোজারে সম্পাদনা করুন",
   "rune.plugins.trust.title": "\"{{name}}\" প্লাগইনটি চালু করবেন?",

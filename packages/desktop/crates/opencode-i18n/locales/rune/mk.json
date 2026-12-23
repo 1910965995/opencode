@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Приклучокот не работи. Превчитајте го или овозможете го за да извршувате изрази.",
   "rune.plugins.inspector.missing": "Овој приклучок повеќе не е вчитан.",
   "rune.activity.read": "Прочитано",
+  "rune.activity.running": "Работи",
   "rune.outbox.retryNow": "Обиди се повторно сега",
   "rune.outbox.editInComposer": "Уреди во составувачот",
   "rune.plugins.trust.title": "Да се овозможи приклучокот „{{name}}“?",

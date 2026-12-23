@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Plugin đang không chạy. Hãy tải lại hoặc bật plugin để thực thi biểu thức.",
   "rune.plugins.inspector.missing": "Plugin này không còn được tải nữa.",
   "rune.activity.read": "Đã đọc",
+  "rune.activity.running": "Đang làm việc",
   "rune.outbox.retryNow": "Thử lại ngay",
   "rune.outbox.editInComposer": "Chỉnh sửa trong khung soạn thảo",
   "rune.plugins.trust.title": "Bật plugin \"{{name}}\"?",

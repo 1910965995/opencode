@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Плъгинът не работи. Презаредете го или го включете, за да изпълнявате изрази.",
   "rune.plugins.inspector.missing": "Този плъгин вече не е зареден.",
   "rune.activity.read": "Прочете",
+  "rune.activity.running": "Работи",
   "rune.outbox.retryNow": "Опитай отново сега",
   "rune.outbox.editInComposer": "Редактирай в полето за въвеждане",
   "rune.plugins.trust.title": "Активиране на плъгина „{{name}}“?",

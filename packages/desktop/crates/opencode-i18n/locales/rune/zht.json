@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "外掛未執行。請重新載入或啟用後再執行運算式。",
   "rune.plugins.inspector.missing": "此外掛已不再載入。",
   "rune.activity.read": "已讀取",
+  "rune.activity.running": "正在執行",
   "rune.outbox.retryNow": "立即重試",
   "rune.outbox.editInComposer": "在輸入框中編輯",
   "rune.plugins.trust.title": "要啟用外掛「{{name}}」嗎？",

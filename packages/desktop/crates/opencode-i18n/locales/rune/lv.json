@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Spraudnis nedarbojas. Pārlādējiet vai iespējojiet to, lai izpildītu izteiksmes.",
   "rune.plugins.inspector.missing": "Šis spraudnis vairs nav ielādēts.",
   "rune.activity.read": "Izlasīts",
+  "rune.activity.running": "Darbojas",
   "rune.outbox.retryNow": "Mēģināt vēlreiz tagad",
   "rune.outbox.editInComposer": "Rediģēt ievades laukā",
   "rune.plugins.trust.title": "Iespējot spraudni \"{{name}}\"?",

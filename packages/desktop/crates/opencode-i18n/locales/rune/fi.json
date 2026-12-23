@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Lisäosa ei ole käynnissä. Lataa se uudelleen tai ota se käyttöön, jotta voit suorittaa lausekkeita.",
   "rune.plugins.inspector.missing": "Tämä lisäosa ei ole enää ladattuna.",
   "rune.activity.read": "Luettu",
+  "rune.activity.running": "Työskennellään",
   "rune.outbox.retryNow": "Yritä uudelleen nyt",
   "rune.outbox.editInComposer": "Muokkaa viestikentässä",
   "rune.plugins.trust.title": "Otetaanko lisäosa \"{{name}}\" käyttöön?",

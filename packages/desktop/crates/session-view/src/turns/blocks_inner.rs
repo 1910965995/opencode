@@ -117,8 +117,8 @@ fn prefixed_full_col(prefix: &str, id: &str, child: El) -> El {
 }
 
 #[inline(never)]
-pub(super) fn thought_row_wrap(inner: El, pt: f32) -> El {
-    col().w_full().pt(pt).child(inner)
+pub(super) fn thought_row_wrap(inner: El, pt: f32, header: Option<El>) -> El {
+    col().w_full().pt(pt).children(header).child(inner)
 }
 
 #[inline(never)]

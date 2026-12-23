@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Pluginnet kører ikke. Genindlæs eller aktivér det for at evaluere udtryk.",
   "rune.plugins.inspector.missing": "Dette plugin er ikke længere indlæst.",
   "rune.activity.read": "Læste",
+  "rune.activity.running": "Arbejder",
   "rune.outbox.retryNow": "Prøv igen nu",
   "rune.outbox.editInComposer": "Rediger i skrivefeltet",
   "rune.plugins.trust.title": "Aktivér plugin \"{{name}}\"?",

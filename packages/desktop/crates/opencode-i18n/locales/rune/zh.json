@@ -541,6 +541,7 @@
   "session.markRead": "标记为已读",
   "session.markUnread": "标记为未读",
   "rune.activity.read": "已读取",
+  "rune.activity.running": "正在执行",
   "rune.outbox.retryNow": "立即重试",
   "rune.outbox.editInComposer": "在输入框中编辑",
   "rune.plugins.trust.title": "启用插件“{{name}}”？",

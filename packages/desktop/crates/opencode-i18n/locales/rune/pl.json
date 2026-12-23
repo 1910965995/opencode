@@ -293,6 +293,7 @@
   "rune.plugins.inspector.repl.notRunning": "Wtyczka nie jest uruchomiona. Przeładuj ją lub włącz, aby wykonywać wyrażenia.",
   "rune.plugins.inspector.missing": "Ta wtyczka nie jest już załadowana.",
   "rune.activity.read": "Odczytano",
+  "rune.activity.running": "Pracuje",
   "rune.outbox.retryNow": "Ponów teraz",
   "rune.outbox.editInComposer": "Edytuj w polu wiadomości",
   "rune.plugins.trust.title": "Włączyć wtyczkę „{{name}}”?",

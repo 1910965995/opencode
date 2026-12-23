@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "პლაგინი არ არის გაშვებული. გამოსახულებების შესასრულებლად გადატვირთეთ ან ჩართეთ იგი.",
   "rune.plugins.inspector.missing": "ეს პლაგინი აღარ არის ჩატვირთული.",
   "rune.activity.read": "წაკითხულია",
+  "rune.activity.running": "მუშაობს",
   "rune.outbox.retryNow": "ახლავე ხელახლა ცდა",
   "rune.outbox.editInComposer": "შეტყობინების ველში რედაქტირება",
   "rune.plugins.trust.title": "ჩაირთოს პლაგინი „{{name}}“?",

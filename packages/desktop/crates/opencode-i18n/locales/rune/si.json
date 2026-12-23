@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "ප්ලගිනය ධාවනය නොවේ. ප්‍රකාශන ඇගයීමට එය නැවත පූරණය කරන්න හෝ සක්‍රිය කරන්න.",
   "rune.plugins.inspector.missing": "මෙම ප්ලගිනය තවදුරටත් පූරණය වී නොමැත.",
   "rune.activity.read": "කියෙව්වා",
+  "rune.activity.running": "ක්‍රියා කරමින්",
   "rune.outbox.retryNow": "දැන් නැවත උත්සාහ කරන්න",
   "rune.outbox.editInComposer": "ලිවීමේ කොටුවේ සංස්කරණය කරන්න",
   "rune.plugins.trust.title": "\"{{name}}\" ප්ලගිනය සක්‍රීය කරන්නද?",

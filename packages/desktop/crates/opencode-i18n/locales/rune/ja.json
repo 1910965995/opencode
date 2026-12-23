@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "プラグインが実行されていません。式を評価するには再読み込みまたは有効化してください。",
   "rune.plugins.inspector.missing": "このプラグインは現在読み込まれていません。",
   "rune.activity.read": "読み込み",
+  "rune.activity.running": "作業中",
   "rune.outbox.retryNow": "今すぐ再試行",
   "rune.outbox.editInComposer": "入力欄で編集",
   "rune.plugins.trust.title": "プラグイン「{{name}}」を有効にしますか？",

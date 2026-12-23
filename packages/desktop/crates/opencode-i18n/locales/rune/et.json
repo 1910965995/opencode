@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "Plugin ei tööta. Avaldiste käivitamiseks laadi see uuesti või lülita sisse.",
   "rune.plugins.inspector.missing": "See plugin pole enam laaditud.",
   "rune.activity.read": "Luges",
+  "rune.activity.running": "Töötab",
   "rune.outbox.retryNow": "Proovi kohe uuesti",
   "rune.outbox.editInComposer": "Muuda koostajas",
   "rune.plugins.trust.title": "Kas lubada pistikprogramm „{{name}}“?",

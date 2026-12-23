@@ -131,6 +131,7 @@
   "rune.plugins.inspector.repl.notRunning": "པ་ལག་ཨིན་གཡོག་བཀོལ་བཞིན་མེད། གསལ་བརྗོད་ཚུ་བརྩི་ཞིབ་འབད་ནིའི་དོན་ལུ་ ལོག་མངོན་གསལ་འབད་ ཡང་ན་ ལྕོགས་ཅན་བཟོ།",
   "rune.plugins.inspector.missing": "པ་ལག་ཨིན་འདི་ད་ལས་ཕར་མངོན་གསལ་འབད་དེ་མེད།",
   "rune.activity.read": "ལྷག་ཡོདཔ།",
+  "rune.activity.running": "ལཱ་འབད་དོ།",
   "rune.outbox.retryNow": "ད་ལྟོ་བསྐྱར་དུ་ཚོད་ལྟ་འབད",
   "rune.outbox.editInComposer": "རྩོམ་སྒྲིག་པའི་ནང་ཞུན་དག་འབད",
   "rune.plugins.trust.title": "པ་ལག་ཨིན་ \"{{name}}\" ལྕོགས་ཅན་བཟོ་ནི་ཨིན་ན?",

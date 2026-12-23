@@ -16,6 +16,13 @@ pub(crate) fn duration_label(total_secs: i64) -> String {
     )
 }
 
+/// A turn's elapsed label and whether the turn is still executing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TurnElapsed {
+    pub(crate) label: String,
+    pub(crate) running: bool,
+}
+
 /// The elapsed label for the turn starting at `turn_start` (its first assistant step). While the
 /// trailing turn executes, `now_ms` is its end; otherwise it ends at the turn's last completed step.
 pub(crate) fn turn_elapsed_label(
@@ -23,17 +30,35 @@ pub(crate) fn turn_elapsed_label(
     turn_start: usize,
     executing: bool,
     now_ms: i64,
-) -> Option<String> {
-    if turn_start >= t.messages.len() {
+) -> Option<TurnElapsed> {
+    let prompt = t.prev_turn_boundary_before(turn_start);
+    let from = prompt.map_or(0, |i| i + 1);
+    elapsed_from(t, from, executing, now_ms)
+}
+
+/// The elapsed label for the turn containing `message`, including a prompt whose assistant reply
+/// has not started yet (`from` may be past the last message).
+pub(crate) fn elapsed_at_message(
+    t: &Transcript,
+    message: usize,
+    executing: bool,
+    now_ms: i64,
+) -> Option<TurnElapsed> {
+    let prompt = t.prev_turn_boundary_before(message.saturating_add(1));
+    let from = prompt.map_or(0, |i| i + 1);
+    elapsed_from(t, from, executing, now_ms)
+}
+
+fn elapsed_from(t: &Transcript, from: usize, executing: bool, now_ms: i64) -> Option<TurnElapsed> {
+    if from > t.messages.len() {
         return None;
     }
-    let prompt = t.prev_turn_boundary_before(turn_start);
+    let prompt = t.prev_turn_boundary_before(from);
     let started = prompt.and_then(|i| match t.messages.get(i) {
         Some(Message::User { id, .. }) => model::user_created(id),
         _ => None,
     });
-    let from = prompt.map_or(0, |i| i + 1);
-    let next = t.next_turn_boundary_from(turn_start);
+    let next = t.next_turn_boundary_from(from);
     let end = next.unwrap_or(t.messages.len()).max(from);
     let messages = t.messages.get(from..end)?;
     let first_step = messages.iter().find_map(|m| match m {
@@ -41,7 +66,8 @@ pub(crate) fn turn_elapsed_label(
         _ => None,
     });
     let since = started.or(first_step)?;
-    let done = if executing && next.is_none() {
+    let running = executing && next.is_none();
+    let done = if running {
         if now_ms <= 0 {
             return None;
         }
@@ -53,5 +79,5 @@ pub(crate) fn turn_elapsed_label(
         })?
     };
     let total = ((done - since).max(0) as f64 / 1000.0).round() as i64;
-    Some(duration_label(total))
+    Some(TurnElapsed { label: duration_label(total), running })
 }

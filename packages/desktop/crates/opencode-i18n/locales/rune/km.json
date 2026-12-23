@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "កម្មវិធីជំនួយមិនដំណើរការទេ។ ផ្ទុកឡើងវិញ ឬបើកវាដើម្បីវាយតម្លៃកន្សោម។",
   "rune.plugins.inspector.missing": "កម្មវិធីជំនួយនេះលែងត្រូវបានផ្ទុកទៀតហើយ។",
   "rune.activity.read": "បានអាន",
+  "rune.activity.running": "ធ្វើការ",
   "rune.outbox.retryNow": "ព្យាយាមម្តងទៀតឥឡូវនេះ",
   "rune.outbox.editInComposer": "កែសម្រួលក្នុងប្រអប់សរសេរ",
   "rune.plugins.trust.title": "បើកប្រើកម្មវិធីជំនួយ \"{{name}}\" ឬទេ?",

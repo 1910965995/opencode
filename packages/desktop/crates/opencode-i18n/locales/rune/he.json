@@ -291,6 +291,7 @@
   "rune.plugins.inspector.repl.notRunning": "התוסף אינו פועל. טען אותו מחדש או הפעל אותו כדי להריץ ביטויים.",
   "rune.plugins.inspector.missing": "תוסף זה אינו טעון עוד.",
   "rune.activity.read": "קרא",
+  "rune.activity.running": "עובד",
   "rune.outbox.retryNow": "נסה שוב עכשיו",
   "rune.outbox.editInComposer": "ערוך בתיבת הכתיבה",
   "rune.plugins.trust.title": "להפעיל את התוסף \"{{name}}\"?",

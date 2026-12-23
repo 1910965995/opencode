@@ -88,6 +88,7 @@ pub(super) struct GroupFallbackArgs {
 
 pub(super) trait TurnRowOps: 'static {
     fn expanded(&self) -> &Disclosures;
+    fn now_second_ms(&self) -> i64;
     fn transcript_media(&self) -> bool;
     fn resolve_plan(&self, c: &TurnCall<'_>, group: &Rc<GroupLocs>, flags: [bool; 3]) -> Option<Rc<GroupPlan>>;
     fn new_deps(&self, session: &str, steps: &[Step<'_>]) -> Dependencies;
@@ -219,6 +220,7 @@ fn memo_group_row(
 ) -> Option<El> {
     let TurnSpan { start, pt, .. } = c.span;
     let fade = c.ctx.fade;
+    let tick = g.turn_live.then(|| s.now_second_ms()).unwrap_or(0);
     let (detail, script_diffs) = (c.ctx.detail, c.ctx.script_diffs);
     let expanded = s.expanded();
     let disclosure = c.spec.disclosure();
@@ -307,9 +309,11 @@ fn memo_group_row(
             floats: [pt.to_bits(), fade.to_bits(), c.ctx.fold_bounce_bits],
             open_stamp: open_aux.as_ref().map(|(_, stamp)| *stamp),
             tile_ver,
+            tick,
         });
         if let Some(w) = c.cache
             && !g.live
+            && !g.turn_live
             && !label_settling
             && !settling_tail
             && !g.group.is_empty()

@@ -397,7 +397,13 @@ impl RowSpec {
                 start, end, detail, ..
             } => {
                 let turn_live = proj.turn_bounds(*start, *end, detail.live).1;
-                turn_live && (detail.live || detail.shimmers)
+                turn_live
+                    && (detail.live
+                        || detail.shimmers
+                        || matches!(
+                            detail.kind,
+                            TurnRowKind::Group { .. } | TurnRowKind::Fallback { .. }
+                        ))
             }
             RowContent::TurnText { live, .. } => *live,
             RowContent::TurnTail { .. }

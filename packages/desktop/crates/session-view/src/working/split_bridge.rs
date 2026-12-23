@@ -15,7 +15,8 @@ use opencode_kit::model::{Message, Transcript};
 use rune::{El, TextStyle, Tracked, Tx, text};
 
 use super::{
-    Fades, Handoff, LandingOwner, Relabel, Steady, Timing, Working, handoff, heading, ops, sweep,
+    ELAPSED_WAKE_KEY, ElapsedWake, Fades, Handoff, LandingOwner, Relabel, Steady, Timing, Working,
+    handoff, heading, ops, sweep,
 };
 use crate::{TimelineHost, detail::{Category, Placement}, palette::Pal, style::{UI, UI_MED}};
 
@@ -250,13 +251,49 @@ pub(super) fn has_due_timer<S: TimelineHost>(s: &S, now: f64) -> bool {
     if LOAD_STATE.get() != STATE_IDLE || LOAD_REQ.get() { return false; }
     let w = s.working_state();
     let steady = super::steady_due_cached(w).unwrap_or_else(|| w.steady.borrow().due(Timing::of(s.knobs())));
-    super::has_due_armed(w, now) || steady.is_some_and(|u| now >= u) || super::has_due_state(w, now)
+    super::has_due_armed(w, now)
+        || w.elapsed_wake.get().is_some_and(|e| now + 1e-6 >= e.due)
+        || steady.is_some_and(|u| now >= u)
+        || super::has_due_state(w, now)
+}
+
+fn arm_elapsed_tick<S: TimelineHost>(s: &S, w: &Working, clock: f64, tx: &mut Tx) {
+    let target = if tx.window_visible() {
+        s.active_session_id()
+            .filter(|id| s.is_session_executing(id))
+            .and_then(|_| {
+                let now_ms = s.now_ms_untracked();
+                (now_ms > 0).then(|| {
+                    let sec = now_ms.div_euclid(1_000);
+                    let next_ms = (sec + 1) * 1_000;
+                    (sec, clock + (next_ms - now_ms).max(1) as f64 / 1_000.0)
+                })
+            })
+    } else {
+        None
+    };
+    let Some((sec, due)) = target else {
+        if w.elapsed_wake.replace(None).is_some() {
+            tx.cancel_wake(ELAPSED_WAKE_KEY);
+        }
+        return;
+    };
+    if let Some(armed) = w.elapsed_wake.get()
+        && armed.sec == sec
+        && armed.due > clock + 1e-6
+        && armed.due - clock <= 1.5
+    {
+        return;
+    }
+    w.elapsed_wake.set(Some(ElapsedWake { sec, due }));
+    tx.wake_at_key(ELAPSED_WAKE_KEY, due);
 }
 
 pub(super) fn idle_tick<S: TimelineHost>(s: &S, tx: &mut Tx) -> bool {
     if let Some(h) = HOOKS.get() { return (h.idle_tick)(s, tx); }
     let (clock, w) = (s.clock(), s.working_state());
     w.poll_clock.set(clock);
+    arm_elapsed_tick(s, w, clock, tx);
     let turns_due = crate::turns::next_settle_due();
     if turns_due.is_some_and(|u| clock >= u) { return false; }
     if LOAD_STATE.get() == STATE_IDLE && !LOAD_REQ.get() && (has_unloaded_state(w, s.active_session_id()) || s.line_hold().next_wake_due().is_some()) { return false; }
@@ -268,6 +305,8 @@ pub(super) fn sync_with<S: TimelineHost>(s: &mut S, tx: &mut Tx, check_tracked: 
     if let Some(h) = HOOKS.get() { return (h.sync_with)(s, tx, check_tracked); }
     let clock = s.clock();
     s.working_state().poll_clock.set(clock);
+    let w = s.working_state();
+    arm_elapsed_tick(s, w, clock, tx);
     let labels_settled = crate::turns::settle_due(clock);
     let active_sid = s.active_session_id();
     let active_live = active_sid.is_some_and(|id| s.is_session_live(id) && !s.is_session_stopped(id));

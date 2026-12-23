@@ -16,6 +16,7 @@
 //! and while the turn runs the thoughts it ends on read as Thinking until something else shows.
 
 mod blocks;
+mod duration;
 pub(crate) mod heights;
 mod label_settle;
 mod labels;
@@ -24,6 +25,7 @@ mod view;
 pub(crate) mod plan;
 
 pub use blocks::{block_row, calls, calls_row, events as events_row, file_run_head_is_card, subagent as subagent_row, thought_row, thoughts};
+pub(crate) use duration::{duration_label, turn_elapsed_label};
 pub(crate) use blocks::thought_row_with_stream;
 pub use codemode::{output_after_from_script, script_output_for_blocks, script_output_for_steps, script_placement_locs};
 pub use heights::press_group;

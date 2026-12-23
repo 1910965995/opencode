@@ -52,6 +52,7 @@ mod ops {
 
     impl<S: TimelineHost> TurnRowOps for S {
         fn expanded(&self) -> &Disclosures { <S as TimelineHost>::expanded(self) }
+        fn now_second_ms(&self) -> i64 { <S as TimelineHost>::now_second_ms(self) }
         fn transcript_media(&self) -> bool { <S as TimelineHost>::transcript_media(self) }
         fn resolve_plan(&self, c: &TurnCall<'_>, group: &Rc<GroupLocs>, [live, after, mounted]: [bool; 3]) -> Option<Rc<GroupPlan>> {
             group_hash::plan::resolve(self, c.t, &c.spec.key, c.span.start, group, live, after, mounted).map(|p| p.plan)

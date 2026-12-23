@@ -72,6 +72,7 @@ pub(super) struct GroupVerInputs<'a, 'b> {
     pub(super) floats: [u32; 3],
     pub(super) open_stamp: Option<u64>,
     pub(super) tile_ver: Option<u64>,
+    pub(super) tick: i64,
 }
 
 #[inline(never)]
@@ -82,7 +83,7 @@ pub(super) fn hash_group_ver(v: GroupVerInputs<'_, '_>) -> u64 {
         (v.span_if_mounted, v.empty_block, v.digest, v.hdr_stamp),
         (v.flags, v.tail_skip, v.tail_until_bits),
         v.floats,
-        (v.open_stamp, v.tile_ver),
+        (v.open_stamp, v.tile_ver, v.tick),
     );
     stamp_cache::hash_content_ver(stamp_cache::TAG_GROUP, ver)
 }

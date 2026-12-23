@@ -76,6 +76,8 @@ pub struct Working {
     poll_clock: std::cell::Cell<f64>,
     /// Explicit armed timer state for this instance's keyed wake on the app clock.
     wake: std::cell::Cell<WakeState>,
+    /// Whole-second wake for the live activity header's elapsed label.
+    elapsed_wake: std::cell::Cell<Option<ElapsedWake>>,
     pub(crate) retry_wake: crate::line_reveal::wake::WakeCell,
     /// Last retry `(attempt, at_ms, countdown_secs)` drawn on this window's open session (`turn_errors::poll`).
     pub(crate) retry_shown: Option<(u32, i64, i64)>,
@@ -99,6 +101,14 @@ struct CachedTiming {
     knobs_key: (u64, u64),
     timing: Timing,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct ElapsedWake {
+    pub sec: i64,
+    pub due: f64,
+}
+
+const ELAPSED_WAKE_KEY: rune::WakeKey = rune::WakeKey::new(0x656c_6170_7365_6430);
 
 /// The sweep across a change of the label's words (Kit's design: Desktop's `TextShimmer` starts
 /// a new text's sweep afresh, `text-shimmer/machine.ts` has no such phase).
@@ -343,7 +353,10 @@ pub fn has_due_timer<S: TimelineHost>(s: &S, now: f64) -> bool {
 fn idle_tick_settles(w: &Working) -> (Option<f64>, Option<f64>) { (w.settle_deadline(), crate::turns::next_settle_due()) }
 
 #[inline(never)]
-fn idle_tick_arm(w: &Working, clock: f64, dues: [Option<f64>; 5], tx: &mut rune::Tx) -> bool { arm_due(w, clock, min_due(dues), None, tx); true }
+fn idle_tick_arm(w: &Working, clock: f64, dues: impl IntoIterator<Item = Option<f64>>, tx: &mut rune::Tx) -> bool {
+    arm_due(w, clock, min_due(dues), None, tx);
+    true
+}
 
 /// Fast path when all host state inputs to [`sync`] are unchanged: updates `poll_clock`, arms
 /// `tx` for pending timers, and returns `true` when no deadline or post-turn drip drain is due.
@@ -423,7 +436,7 @@ fn apply_sync_update(working: &mut Working, update: SyncUpdate, ctx: SyncApplyCt
 }
 
 #[inline]
-fn min_due(vals: [Option<f64>; 5]) -> Option<f64> {
+fn min_due(vals: impl IntoIterator<Item = Option<f64>>) -> Option<f64> {
     vals.into_iter().flatten().filter(|d| !d.is_nan() && *d < f64::INFINITY).reduce(f64::min)
 }
 

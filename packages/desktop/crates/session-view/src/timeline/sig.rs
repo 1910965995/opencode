@@ -436,7 +436,14 @@ fn spec_sig_inner(
             detail: row,
         } => {
             let turn_live = proj.turn_bounds(*start, *end, row.live).1;
-            if turn_live && (row.live || row.shimmers) {
+            if turn_live
+                && (row.live
+                    || row.shimmers
+                    || matches!(
+                        row.kind,
+                        TurnRowKind::Group { .. } | TurnRowKind::Fallback { .. }
+                    ))
+            {
                 return None;
             }
             let start_key = msg_key(t, *start)?;

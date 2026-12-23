@@ -516,19 +516,7 @@ pub(super) fn build_reply_meta(
     }
     if let Some((done, total)) = facts.duration {
         let tip = (done > 0).then(|| sent_time_tooltip(done, now_min.unwrap_or(0)));
-        let label = if total < 60 {
-            opencode_i18n::t!(
-                "ui.message.duration.seconds",
-                count = opencode_i18n::integer(total)
-            )
-        } else {
-            opencode_i18n::t!(
-                "ui.message.duration.minutesSeconds",
-                minutes = opencode_i18n::integer(total / 60),
-                seconds = opencode_i18n::integer(total % 60)
-            )
-        };
-        items.push((label, false, tip));
+        items.push((crate::turns::duration_label(total), false, tip));
     }
     // The turn's tokens per second through its last step (`session-timeline-row.tsx:550-564`), to
     // one decimal ("42.0 tok/s", `message-content.tsx:1204-1213`; the TUI's `toFixed(1)`,

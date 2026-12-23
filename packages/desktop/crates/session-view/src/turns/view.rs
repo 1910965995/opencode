@@ -62,7 +62,7 @@ struct StepItemCall<'a, 'b> {
     live: bool, fade: f32, after_ids: &'a HashSet<String>,
     output_after: &'a std::collections::HashMap<String, crate::tools::script::ScriptOutputMeta>,
 }
-struct WordsCall<'a> { session: &'a str, key: &'a str, heading: &'a Heading, live: bool }
+struct WordsCall<'a> { session: &'a str, key: &'a str, heading: &'a Heading, live: bool, turn_start: usize }
 struct ThoughtsCall<'a, 'b> { steps: &'a [Step<'b>], live: bool, fade: f32, sticky: f32, row_key: Option<&'a str> }
 struct NewPlanCall<'a, 'b> { session: &'a str, steps: &'a [Step<'b>], at: &'a [Loc], live: bool, extra_after: &'a HashSet<&'a str> }
 struct VirtualRowSpec {
@@ -234,7 +234,7 @@ mod ops {
         }
         fn build_words(&self, p: &Pal, a: WordsCall<'_>) -> El {
             match a.heading {
-                Heading::Activity { activity, script_failed } => activity_words(self, p, a.session, a.key, activity, a.live, *script_failed),
+                Heading::Activity { activity, script_failed } => activity_words(self, p, a.session, a.key, activity, a.live, *script_failed, a.turn_start),
                 Heading::Notice(n) => n.words(self, p),
                 Heading::Used(l) => used_words(self, p, a.key, l, a.live),
             }
@@ -545,6 +545,7 @@ fn build_virtual_row_ops(s: &dyn ops::GroupOps, pal: &Pal, r: &VirtualRowSpec, j
 #[inline(never)]
 fn draw_group(s: &dyn ops::GroupOps, p: &Pal, a: DrawGroupCall<'_>) -> El {
     let DrawGroupCall { session, key, heading, plan, turn, start_id, live, fade } = a;
+    let turn_start = turn.start;
     chrome::draw_group_inner(
         p,
         chrome::DrawGroupArgs { session, key, heading, plan, turn, start_id, live, fade },
@@ -565,7 +566,7 @@ fn draw_group(s: &dyn ops::GroupOps, p: &Pal, a: DrawGroupCall<'_>) -> El {
             script_file_version: &|| s.script_file_version(session),
             text_stamp: &|pl| s.text_stamp(pl, session),
             attach_trigger_press: &|trigger| s.attach_trigger_press(trigger, session.to_owned(), key.to_owned()),
-            build_words: &|| s.build_words(p, WordsCall { session, key, heading, live }),
+            build_words: &|| s.build_words(p, WordsCall { session, key, heading, live, turn_start }),
             build_virtual_list: &|v| s.build_virtual_list(p, v, live, fade),
             visit_transcript: &|f| s.visit_transcript(session, f),
             build_step: &|cx, row_key, steps, step_fade, pl| step_item(s, p, StepItemCall {

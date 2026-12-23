@@ -342,6 +342,7 @@ pub(super) fn activity_words<S: TimelineHost>(
     a: &activity::Activity,
     live: bool,
     failed: bool,
+    turn_start: usize,
 ) -> El {
     let mut activity_hash = None;
     let LabelMotion {
@@ -360,13 +361,35 @@ pub(super) fn activity_words<S: TimelineHost>(
     // which started at `None` on every newly mounted row and forced `settle_layout_reads` to
     // discard Pass 1 and run a full second view/commit/text pass on every tab switch and scroll.
     let label = failed.then(|| crate::activity::script_notice::outcome_label(opencode_kit::model::Outcome::Error));
-    let reserved = label.as_deref().map_or(0.0, |t| crate::activity::tag_width(t) + 6.0);
+    let elapsed = activity_elapsed(s, session, turn_start);
+    let mut reserved = label.as_deref().map_or(0.0, |t| crate::activity::tag_width(t) + 6.0);
+    if let Some(time) = elapsed.as_deref() {
+        reserved += 6.0
+            + rune::text::measure("\u{00b7}", &[], UI, None).0
+            + 6.0
+            + rune::text::measure(time, &[], UI.features("\"tnum\""), None).0;
+    }
     let fit = fit_track(s, session, a, reserved, activity_hash);
     let words = build_activity_words(p, key, a, &fit, animate, seen_before);
-    match label {
-        Some(t) => row().shrink().min_w(0.0).center_y().gap(6.0).child(words).child(crate::activity::tag(p, &t, true)),
-        None => words,
+    if elapsed.is_none() && label.is_none() {
+        return words;
     }
+    let mut line = row().shrink().min_w(0.0).center_y().gap(6.0).child(words);
+    if let Some(time) = elapsed {
+        line = line
+            .child(text("\u{00b7}").key("time-dot").font(UI).color(p.muted))
+            .child(text(time).key("time").font(UI.features("\"tnum\"")).color(p.faint));
+    }
+    if let Some(t) = label {
+        line = line.child(crate::activity::tag(p, &t, true));
+    }
+    line
+}
+
+fn activity_elapsed<S: TimelineHost>(s: &S, session: &str, turn_start: usize) -> Option<String> {
+    let executing = s.is_session_executing(session);
+    let now = if executing { s.now_ms_untracked().max(s.now_second_ms()) } else { 0 };
+    s.with_transcript(session, |t| super::turn_elapsed_label(t, turn_start, executing, now)).flatten()
 }
 
 /// The label of a group with no calls and no work that runs on (`usedLabel`):

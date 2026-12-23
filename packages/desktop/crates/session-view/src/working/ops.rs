@@ -8,9 +8,9 @@ use super::handoff::{STALL, TurnInfoRef, read_turn_info};
 use super::steady::{self, Steady, Timing};
 use super::sweep::{Band, band_of, finish_pass, finishing, pass_phase, width};
 use super::{
-    Handoff, LandingOwner, Relabel, SyncApplyCtx, SyncUpdate, Working, apply_sync_update, arm_due,
-    fade, has_due_armed, has_due_state, idle_tick_arm, idle_tick_settles, landings, min_due,
-    steady_due_cached,
+    ELAPSED_WAKE_KEY, ElapsedWake, Handoff, LandingOwner, Relabel, SyncApplyCtx, SyncUpdate,
+    Working, apply_sync_update, arm_due, fade, has_due_armed, has_due_state, idle_tick_arm,
+    idle_tick_settles, landings, min_due, steady_due_cached,
 };
 use crate::TimelineHost;
 use crate::detail::{Category, Detail, Placement};
@@ -24,6 +24,7 @@ use crate::run_state::{LiveActivity, SessionRunState};
 pub(super) trait WorkingOps: 'static {
     fn knobs(&self) -> &Knobs;
     fn clock(&self) -> f64;
+    fn now_ms(&self) -> i64;
     fn reduced_motion(&self) -> bool;
     fn software_decorative_reduced(&self) -> bool;
     fn smooth_timeline(&self) -> bool;
@@ -61,6 +62,9 @@ impl<S: TimelineHost> WorkingOps for S {
     }
     fn clock(&self) -> f64 {
         <S as TimelineHost>::clock(self)
+    }
+    fn now_ms(&self) -> i64 {
+        <S as TimelineHost>::now_ms_untracked(self)
     }
     fn reduced_motion(&self) -> bool {
         <S as TimelineHost>::reduced_motion(self)
@@ -474,6 +478,7 @@ fn steady_due_for(s: &dyn WorkingOps, w: &Working) -> Option<f64> {
 pub(super) fn has_due_timer(s: &dyn WorkingOps, now: f64) -> bool {
     let w = s.working_state();
     has_due_armed(w, now)
+        || w.elapsed_wake.get().is_some_and(|e| now + 1e-6 >= e.due)
         || steady_due_for(s, w).is_some_and(|u| now >= u)
         || has_due_state(w, now)
         || pass_end(s, w).is_some_and(|end| now >= end)
@@ -486,6 +491,7 @@ pub(super) fn has_due_timer(s: &dyn WorkingOps, now: f64) -> bool {
 pub(super) fn idle_tick(s: &dyn WorkingOps, tx: &mut Tx) -> bool {
     let (clock, w, visible) = (s.clock(), s.working_state(), tx.window_visible());
     w.poll_clock.set(clock);
+    arm_elapsed_tick(s, w, clock, tx);
     let active_live = s
         .active_session_id()
         .is_some_and(|id| w.since.contains_key(id));
@@ -726,8 +732,41 @@ fn arm(s: &dyn WorkingOps, clock: f64, tx: &mut Tx) {
     arm_with(s, clock, None, tx);
 }
 
+fn arm_elapsed_tick(s: &dyn WorkingOps, w: &Working, clock: f64, tx: &mut Tx) {
+    let target = if tx.window_visible() {
+        s.active_session_id()
+            .filter(|id| s.is_session_executing(id))
+            .and_then(|_| {
+                let now_ms = s.now_ms();
+                (now_ms > 0).then(|| {
+                    let sec = now_ms.div_euclid(1_000);
+                    let next_ms = (sec + 1) * 1_000;
+                    (sec, clock + (next_ms - now_ms).max(1) as f64 / 1_000.0)
+                })
+            })
+    } else {
+        None
+    };
+    let Some((sec, due)) = target else {
+        if w.elapsed_wake.replace(None).is_some() {
+            tx.cancel_wake(ELAPSED_WAKE_KEY);
+        }
+        return;
+    };
+    if let Some(armed) = w.elapsed_wake.get()
+        && armed.sec == sec
+        && armed.due > clock + 1e-6
+        && armed.due - clock <= 1.5
+    {
+        return;
+    }
+    w.elapsed_wake.set(Some(ElapsedWake { sec, due }));
+    tx.wake_at_key(ELAPSED_WAKE_KEY, due);
+}
+
 fn arm_with(s: &dyn WorkingOps, clock: f64, fade_due: Option<f64>, tx: &mut Tx) {
     let w = s.working_state();
+    arm_elapsed_tick(s, w, clock, tx);
     if !tx.window_visible() {
         disarm_wake(w, tx);
         return;

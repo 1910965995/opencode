@@ -131,12 +131,8 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
         // avatar or server icon, followed by title.
         let tray = matches!(heading, SectionHeading::Running);
         let leading = match heading {
-            SectionHeading::Project { project_id: Some(_), .. } => {
-                Some(section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted)))
-            }
-            SectionHeading::Project { project_id: None, .. } if projectless => {
-                Some(section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted)))
-            }
+            SectionHeading::Project { project_id: Some(_), .. } => Some(section_head::project_folder(p, sec.collapsed)),
+            SectionHeading::Project { project_id: None, .. } if projectless => Some(section_head::project_folder(p, sec.collapsed)),
             SectionHeading::Server { .. } => Some(el().key("server-icon").size(16.0, 16.0).center().child(icon(&ic::SERVER, 12.0).color(p.icon_muted))),
             _ => None,
         };

@@ -149,7 +149,7 @@ pub(super) fn preview_header(s: &App, p: &Pal, section: &Section, tabs: &[usize]
     let status = collapsed.then(|| mark(s, tabs)).flatten();
     let slot = end_slot(p, status, false);
     row().key("head").w_full().h(H).pl(section_head::PAD_START).pr(4.0).gap(section_head::GAP).center_y().radius(section_head::RADIUS).motion(super::GLIDE)
-        .children(group.then(|| group_avatar(p))).child(label).children(section_head::folded_count(s, p, collapsed, tabs.len())).child(el().grow(1.0))
+        .children(group.then(|| section_head::project_folder(p, collapsed))).child(label).children(section_head::folded_count(s, p, collapsed, tabs.len())).child(el().grow(1.0))
         .child(section_head::tail(slot))
 }
 
@@ -170,11 +170,6 @@ pub(super) fn group_project<'a>(s: &'a App, section: &Section, tabs: &[usize]) -
         return None;
     }
     tabs.first().and_then(|&i| s.tabs.get(i)).and_then(|t| crate::view::tab_strip::project_of(s, t))
-}
-
-/// A project group's leading folder (Group by Project), the same for a project or no project.
-fn group_avatar(p: &Pal) -> El {
-    section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted))
 }
 
 fn hash_env(p: &Pal, h: &mut DefaultHasher) {
@@ -253,7 +248,7 @@ pub(super) fn header(s: &App, p: &Pal, section: &Section, tabs: &[usize], hidden
                 None => end_slot(p, status, false),
             };
             let end = section_head::tail(slot);
-            let avatar = group.then(|| group_avatar(p));
+            let avatar = group.then(|| section_head::project_folder(p, collapsed));
             let (wash, ring) = target_tint(p, hd.direct, hd.member).unwrap_or((Color::TRANSPARENT, 0.0));
             let head = head.pl(section_head::PAD_START).pr(section_head::PAD_END).gap(section_head::GAP)
                 .children(avatar).child(label).children(section_head::folded_count(s, p, collapsed, count)).child(el().grow(1.0))

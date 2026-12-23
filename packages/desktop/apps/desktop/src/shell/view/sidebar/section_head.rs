@@ -69,6 +69,25 @@ pub(crate) fn project_badge_slot(glyph: El) -> El {
     el().key("avatar").size(16.0, 16.0).center().child(glyph)
 }
 
+/// Closed folder for a folded project group: low top-right notch with a full-width divider below.
+static FOLDER_CLOSED: Icon = Icon {
+    name: "folder-closed",
+    view: 16.0,
+    body: r#"<path d="M1.5 13.5V2.5H5.5L8.5 3.5H14.5V13.5H1.5Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M1.5 5.5H14.5" stroke-linecap="round" stroke="currentColor"/>"#,
+};
+
+/// Open folder for an expanded project group: the closed folder with its front flap tilted open.
+static FOLDER_OPEN: Icon = Icon {
+    name: "folder-open",
+    view: 16.0,
+    body: r#"<path d="M1.5 13.5V2.5H5.5L8.5 3.5H13.5V6.5M1.5 13.5H13.5M2.5 13.5L3.5 6.5H14.5L13.5 13.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>"#,
+};
+
+/// A project group's leading folder: open while expanded, closed while folded.
+pub(crate) fn project_folder(p: &Pal, collapsed: bool) -> El {
+    project_badge_slot(icon(if collapsed { &FOLDER_CLOSED } else { &FOLDER_OPEN }, 16.0).color(p.icon_muted))
+}
+
 /// `t` on one line, fading out over `FADE` where it runs past its box.
 pub(crate) fn fade(t: El, font: TextStyle) -> El {
     t.truncate_fade_width(FADE / font.size)

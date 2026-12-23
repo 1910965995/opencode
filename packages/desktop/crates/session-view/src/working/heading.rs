@@ -53,6 +53,94 @@ pub(super) fn heading_row_edge_impl<S: TimelineHost>(s: &S, p: &Pal, key: &str, 
 /// Stagger delay when a heading enters on the same frame as `Working -> Thinking`.
 pub const STAGGER: f32 = HEADING_STAGGER;
 
+const PREVIEW_SCAN_BYTES: usize = 4096;
+const PREVIEW_MAX_CHARS: usize = 180;
+
+/// Single-line tail preview of the latest nonblank live reasoning part, if it is still streaming.
+/// Settled thoughts have no live buffer and fall back to the existing heading slot.
+pub fn live_thought_preview(
+    messages: &[opencode_kit::model::Message],
+    detail: &crate::detail::Detail,
+    executing: bool,
+) -> Option<String> {
+    let mut preview = None;
+    walk_trailing_thoughts(messages, detail, executing, |_, _, body, _| {
+        if body.is_blank() {
+            return true;
+        }
+        if let Some(live) = body.as_live_str() {
+            preview = preview_from_tail(live);
+        }
+        false
+    });
+    preview
+}
+
+/// Single-line tail preview for one reasoning body while it still has a live streaming buffer.
+pub fn reasoning_tail_preview(body: &opencode_kit::model::ReasoningText) -> Option<String> {
+    preview_from_tail(body.as_live_str()?)
+}
+
+fn preview_from_tail(text: &str) -> Option<String> {
+    let start = text.floor_char_boundary(text.len().saturating_sub(PREVIEW_SCAN_BYTES));
+    let line = text[start..]
+        .rsplit(|ch: char| ch == '\n' || ch == '\r')
+        .find_map(clean_preview_line)?;
+    let start = line
+        .char_indices()
+        .rev()
+        .nth(PREVIEW_MAX_CHARS - 1)
+        .map_or(0, |(index, _)| index);
+    let tail = &line[start..];
+    (!tail.is_empty()).then(|| tail.to_owned())
+}
+
+fn clean_preview_line(line: &str) -> Option<&str> {
+    let mut s = line.trim();
+    if s.is_empty() {
+        return None;
+    }
+    loop {
+        let before = s;
+        if let Some(rest) = s.strip_prefix('>')
+            && (rest.is_empty() || rest.starts_with([' ', '\t']))
+        {
+            s = rest.trim_start();
+        }
+        let hashes = s.bytes().take_while(|&b| b == b'#').count();
+        if (1..=6).contains(&hashes) {
+            let rest = &s[hashes..];
+            if rest.is_empty() || rest.starts_with([' ', '\t']) {
+                s = rest.trim_start();
+            }
+        }
+        if let Some(rest) = s
+            .strip_prefix("- ")
+            .or_else(|| s.strip_prefix("* "))
+            .or_else(|| s.strip_prefix("+ "))
+        {
+            s = rest.trim_start();
+        }
+        let digits = s.bytes().take_while(|b| b.is_ascii_digit()).count();
+        if digits > 0 {
+            let rest = &s[digits..];
+            if let Some(rest) = rest.strip_prefix(". ").or_else(|| rest.strip_prefix(") ")) {
+                s = rest.trim_start();
+            }
+        }
+        if s == before {
+            break;
+        }
+        if s.is_empty() {
+            return None;
+        }
+    }
+    if s.starts_with("```") || s.starts_with("~~~") || matches!(s, "---" | "***" | "___") {
+        return None;
+    }
+    Some(s)
+}
+
 /// Trailing live reasoning parts of the active turn (`packages/session-ui/src/timeline-next/projection.ts`:
 /// `trailingThoughts`, `TimelineRow.Thinking`). A nonblank tail and its interrupted
 /// disclosure use the same `r-{msg}-{ordinal}` key.

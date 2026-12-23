@@ -158,6 +158,18 @@ pub(super) fn closed_thought_hash(
         Step::Thought { body, .. } => body.heading(),
         _ => None,
     });
+    let preview = eff_thinking
+        .then(|| {
+            steps
+                .iter()
+                .rev()
+                .find_map(|st| match st {
+                    Step::Thought { body, .. } if !body.is_blank() => Some(body),
+                    _ => None,
+                })
+                .and_then(|body| crate::working::reasoning_tail_preview(body))
+        })
+        .flatten();
     let mut h = DefaultHasher::new();
     (
         0u8,
@@ -167,6 +179,7 @@ pub(super) fn closed_thought_hash(
         secs,
         has_details,
         raw_heading,
+        preview,
     )
         .hash(&mut h);
     h.finish()

@@ -31,7 +31,12 @@ pub(super) fn status_exit(growing_thought: bool) -> f32 {
 pub(crate) enum Activity {
     #[default]
     Empty,
-    Label { words: &'static str, heading: Option<String>, retry: Option<(String, String)> },
+    Label {
+        words: &'static str,
+        heading: Option<String>,
+        preview: Option<String>,
+        retry: Option<(String, String)>,
+    },
 }
 
 /// The tray label and the arriving cards share the existing launch and slot clip.
@@ -157,8 +162,11 @@ impl Fades {
     pub(super) fn activity_bytes(&self) -> usize {
         let activity = match &*self.activity.borrow() {
             Activity::Empty => 0,
-            Activity::Label { heading, retry, .. } => heading.as_ref().map_or(0, String::capacity)
-                + retry.as_ref().map_or(0, |(m, i)| m.capacity() + i.capacity()),
+            Activity::Label { heading, preview, retry, .. } => {
+                heading.as_ref().map_or(0, String::capacity)
+                    + preview.as_ref().map_or(0, String::capacity)
+                    + retry.as_ref().map_or(0, |(m, i)| m.capacity() + i.capacity())
+            }
         };
         let entries = self.deliveries.borrow();
         activity + entries.capacity() * size_of::<Delivery>() + entries.iter().map(|d| d.prompt.len()).sum::<usize>()

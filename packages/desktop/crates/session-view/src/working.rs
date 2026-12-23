@@ -33,7 +33,7 @@ pub(crate) use heading::walk_trailing_thoughts;
 pub(crate) use fade::Activity;
 pub use heading::{
     LiveThoughts, STAGGER as HEADING_STAGGER, heading_row, heading_row_edge, heading_row_with,
-    live_thoughts, reasoning_heading,
+    live_thought_preview, live_thoughts, reasoning_heading, reasoning_tail_preview,
 };
 pub(crate) use sweep::reveal;
 pub use sweep::{Band, Run, band, colors, shimmer, width};

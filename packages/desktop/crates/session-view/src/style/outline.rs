@@ -20,6 +20,7 @@ pub(super) struct ReasoningHeaderMeta {
     pub(super) label: String,
     pub(super) word: &'static str,
     pub(super) heading_drum: Option<(String, String)>,
+    pub(super) preview: Option<String>,
     pub(super) tooltip: Option<String>,
     pub(super) hint: f32,
 }
@@ -37,6 +38,15 @@ pub(super) fn reasoning_header_meta(
     let thought_word = opencode_i18n::t!("ui.message.thought");
     let raw_heading = parts.iter().rev().find_map(|part| part.body.heading());
     let heading = (!open).then_some(raw_heading.as_deref()).flatten();
+    let preview = (streaming && !open)
+        .then(|| {
+            parts
+                .iter()
+                .rev()
+                .find(|part| !part.body.is_blank())
+                .and_then(|part| crate::working::reasoning_tail_preview(part.body))
+        })
+        .flatten();
     let settled_secs = (!streaming).then_some(secs).flatten().filter(|&n| n > 0);
     let duration = settled_secs.map(|n| crate::turns::elapsed(n * 1000));
     let long_duration = settled_secs.is_some_and(|n| n >= 10);
@@ -48,7 +58,7 @@ pub(super) fn reasoning_header_meta(
         (false, None, Some(took)) => format!("{thought_word} {took}"),
         (false, None, None) => thought_word.to_string(),
     };
-    let heading_drum = (raw_heading.is_some() || duration.is_some()).then(|| {
+    let heading_drum = (preview.is_none() && (raw_heading.is_some() || duration.is_some())).then(|| {
         let secondary = match (open, raw_heading.as_deref(), duration.as_deref()) {
             (false, Some(head), Some(took)) if long_duration => format!("{head}\t\u{00b7} {took}"),
             (false, Some(head), _) => head.to_owned(),
@@ -87,9 +97,16 @@ pub(super) fn reasoning_header_meta(
             thought_word
         },
         heading_drum,
+        preview,
         tooltip,
         hint,
     }
+}
+
+#[inline(never)]
+pub(super) fn reasoning_preview_row(p: &Pal, preview: &str) -> El {
+    row().key("thought-preview").min_w(0.0).shrink().h(UI.line_px()).center_y().pl(6.0)
+        .child(text(preview.to_owned()).key("a").font(UI).color(p.muted).min_w(0.0).truncate_head())
 }
 
 #[inline(never)]

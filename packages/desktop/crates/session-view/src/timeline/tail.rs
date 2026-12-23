@@ -194,6 +194,7 @@ pub(super) struct Lane {
     pub mask: Option<[bool; 3]>,
     pub words: &'static str,
     pub heading: Option<String>,
+    pub preview: Option<String>,
     pub retry: Option<(String, String)>,
 }
 
@@ -290,6 +291,7 @@ mod ops {
         fn working_state(&self) -> &crate::working::Working;
         fn tail_state(&self, session: &str, run: SessionRunState, flags: (bool, bool), anchor: &Message) -> TurnTailState;
         fn thought_row(&self, t: &Transcript, busy: bool, activity: Option<LiveActivity>) -> bool;
+        fn thought_preview(&self, t: &Transcript) -> Option<String>;
         fn session_revert(&self, session: &str) -> Option<&str>;
         fn open_retry_copy(&self, t: &Transcript, revert: Option<&str>) -> Option<(String, String)>;
         fn working_status(&self, run: SessionRunState) -> &'static str;
@@ -319,6 +321,19 @@ mod ops {
         }
         fn thought_row(&self, t: &Transcript, busy: bool, activity: Option<LiveActivity>) -> bool {
             thought_row(self, t, busy, activity)
+        }
+        fn thought_preview(&self, t: &Transcript) -> Option<String> {
+            let detail = <S as TimelineHost>::timeline_detail(self);
+            if detail.placement(crate::detail::Category::Thinking) == crate::detail::Placement::Hidden
+                || <S as TimelineHost>::session_revert(self, &t.session).is_some()
+            {
+                return None;
+            }
+            crate::working::live_thought_preview(
+                &t.messages,
+                &detail,
+                <S as TimelineHost>::is_session_executing(self, &t.session),
+            )
         }
         fn session_revert(&self, session: &str) -> Option<&str> { <S as TimelineHost>::session_revert(self, session) }
         fn open_retry_copy(&self, t: &Transcript, revert: Option<&str>) -> Option<(String, String)> {
@@ -371,9 +386,11 @@ fn lane_state_inner(
     let thought_row = s.thought_row(t, detail.busy, state.status());
     let compacting = state.status() == Some(LiveActivity::Working) && live_compaction(t, s.session_revert(session));
     let working = state.status().is_some() && !thought_row && !compacting;
-    let heading = (working && state.status() == Some(LiveActivity::Thinking))
+    let thinking = working && state.status() == Some(LiveActivity::Thinking);
+    let heading = thinking
         .then(|| s.working_state().steady.borrow().heading(session, LiveActivity::Thinking).map(str::to_owned))
         .flatten();
+    let preview = thinking.then(|| s.thought_preview(t)).flatten();
     let retry = (state.status() == Some(LiveActivity::Retrying))
         .then(|| s.open_retry_copy(t, s.session_revert(session)))
         .flatten();
@@ -389,7 +406,7 @@ fn lane_state_inner(
         f.note_track_owner(session);
         f.visible_mask(tk)
     });
-    Lane { state, working, thought_row, copy, mask, words, heading, retry }
+    Lane { state, working, thought_row, copy, mask, words, heading, preview, retry }
 }
 
 /// A nonblank trailing thought owns a measured Thought row, even when grouped.
@@ -442,7 +459,12 @@ fn turn_tail_inner(
     } else { TailFold::Actions };
     let drawn = state.mask.map_or(state.working, |m| m[0]);
     let delay = state.mask.is_some_and(|m| m[1] || m[2]);
-    let mut activity = Activity::Label { words: state.words, heading: state.heading, retry: state.retry };
+    let mut activity = Activity::Label {
+        words: state.words,
+        heading: state.heading,
+        preview: state.preview,
+        retry: state.retry,
+    };
     let hint = fades.and_then(|f| {
         if state.working {
             *f.activity.borrow_mut() = std::mem::take(&mut activity);
@@ -534,6 +556,12 @@ fn retry_note(p: &Pal, message: &str, info: &str) -> El {
         .child(text(line).key("what").font(UI).color(p.faint).shrink().min_w(0.0).truncate_fade())
 }
 
+fn thought_preview(p: &Pal, preview: &str) -> El {
+    row().key("thought-preview").h(crate::working::H).center_y().shrink().min_w(0.0)
+        .pl(8.0)
+        .child(text(preview.to_owned()).key("a").font(UI).color(p.muted).min_w(0.0).truncate_head())
+}
+
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn status_row_inner(
@@ -542,14 +570,21 @@ fn status_row_inner(
     wipe: Option<&Fades>, pair: Option<(El, El)>, tracks: bool, quiet: bool,
 ) -> El {
     use crate::working::{H, LANE, ROW_TOP};
-    let (words, heading, retry) = match activity {
-        Activity::Label { words, heading, retry } => (*words, heading.as_deref(), retry.as_ref()),
-        Activity::Empty => ("", None, None),
+    let (words, heading, preview, retry) = match activity {
+        Activity::Label { words, heading, preview, retry } => {
+            (*words, heading.as_deref(), preview.as_deref(), retry.as_ref())
+        }
+        Activity::Empty => ("", None, None, None),
     };
     // Sealed and live tails can share a run. Their drums must never share a reel.
     let mut status_pair = row().key("status-pair").h(H).center_y().gap(0.0);
     if let Some((word_el, heading_el)) = pair {
-        if heading.is_some_and(|h| !h.is_empty()) || retry.is_some() { status_pair = status_pair.shrink().min_w(0.0); }
+        if heading.is_some_and(|h| !h.is_empty())
+            || preview.is_some_and(|p| !p.is_empty())
+            || retry.is_some()
+        {
+            status_pair = status_pair.shrink().min_w(0.0);
+        }
         if !quiet { status_pair = status_pair.animate_layout().animated_changes().motion(opencode_ui::roll::SLIDE); }
         status_pair = status_pair.child(word_el);
         let mut extra = row().key("status-extra").h(H).center_y().shrink().min_w(0.0)
@@ -617,18 +652,23 @@ fn status_row<S: TimelineHost>(
     let launch = fades.filter(|_| landing && !quiet);
     let wipe = launch.filter(|_| s.smooth_timeline() && opencode_i18n::direction() != opencode_i18n::Direction::Rtl);
     let pair = (working || drawn || hint.is_some()).then(|| {
-        let (words, heading_text) = match activity {
-            Activity::Label { words, heading, .. } => (*words, heading.as_deref().unwrap_or_default()),
-            Activity::Empty => ("", ""),
+        let (words, heading_text, preview_text) = match activity {
+            Activity::Label { words, heading, preview, .. } => {
+                (*words, heading.as_deref().unwrap_or_default(), preview.as_deref())
+            }
+            Activity::Empty => ("", "", None),
         };
         with_stack_key_parts(&[session, "\0", turn_key], |drum| {
             let word = crate::working::row(s, p, session, working, words, fades.map(|_| drum)).key("working");
             // The pair owns the fade, including when its contents return.
             let word_el = crate::working::reveal(s, wipe, words, word)
                 .transition(rune::Transition::none()).instant_entrances();
-            let heading_el = crate::working::heading_row_edge(
-                s, p, drum, heading_text, 8.0, crate::working::HEADING_STAGGER, opencode_ui::roll::EDGE_X,
-            ).key("thought-heading");
+            let heading_el = match preview_text.filter(|p| !p.is_empty()) {
+                Some(preview) => thought_preview(p, preview),
+                None => crate::working::heading_row_edge(
+                    s, p, drum, heading_text, 8.0, crate::working::HEADING_STAGGER, opencode_ui::roll::EDGE_X,
+                ),
+            }.key("thought-heading");
             (word_el, heading_el)
         })
     });

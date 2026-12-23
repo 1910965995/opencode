@@ -256,8 +256,12 @@ fn reasoning_in_row_inner(s: &dyn ops::ReasoningOps, p: &Pal, a: ReasoningHeadAr
             }
         })
         .build();
-    let heading_el = meta.heading_drum.map(|(secondary, sec_label)| {
-        outline::reasoning_heading_drum(p, key, secondary, sec_label, meta.has_details, quiet)
+    let heading_el = meta.preview.as_deref().map(|preview| {
+        outline::reasoning_preview_row(p, preview)
+    }).or_else(|| {
+        meta.heading_drum.map(|(secondary, sec_label)| {
+            outline::reasoning_heading_drum(p, key, secondary, sec_label, meta.has_details, quiet)
+        })
     });
     let trigger = outline::reasoning_trigger_base(
         meta.label,

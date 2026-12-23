@@ -479,9 +479,7 @@ fn memo_thought_row(
         return None;
     };
     let (msg, index) = (*msg, *index);
-    let live_elapsed = (live
-        && thinking
-        && !crate::activity::rules::thought_has_prior_header(c.t, start, *first, &c.ctx.detail))
+    let live_elapsed = (live && thinking)
         .then(|| s.live_elapsed(c.t, start))
         .flatten();
     let live_elapsed_hash = live_elapsed.as_deref().map(|label| {

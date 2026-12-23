@@ -31,6 +31,20 @@ pub(crate) fn turn_elapsed_label(
     executing: bool,
     now_ms: i64,
 ) -> Option<TurnElapsed> {
+    if let Some(Message::Note { failed, step, .. }) = t.messages.get(turn_start) {
+        let since = (step.created > 0).then_some(step.created)?;
+        let running = executing && !*failed && step.completed.is_none();
+        let done = if running {
+            if now_ms <= 0 {
+                return None;
+            }
+            now_ms.max(since)
+        } else {
+            step.completed.get()?
+        };
+        let total = ((done - since).max(0) as f64 / 1000.0).round() as i64;
+        return Some(TurnElapsed { label: duration_label(total), running });
+    }
     let prompt = t.prev_turn_boundary_before(turn_start);
     let from = prompt.map_or(0, |i| i + 1);
     elapsed_from(t, from, executing, now_ms)
@@ -44,6 +58,9 @@ pub(crate) fn elapsed_at_message(
     executing: bool,
     now_ms: i64,
 ) -> Option<TurnElapsed> {
+    if matches!(t.messages.get(message), Some(Message::Note { .. })) {
+        return turn_elapsed_label(t, message, executing, now_ms);
+    }
     let prompt = t.prev_turn_boundary_before(message.saturating_add(1));
     let from = prompt.map_or(0, |i| i + 1);
     elapsed_from(t, from, executing, now_ms)

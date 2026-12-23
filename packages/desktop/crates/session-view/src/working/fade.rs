@@ -35,7 +35,6 @@ pub(crate) enum Activity {
         words: &'static str,
         elapsed: Option<String>,
         heading: Option<String>,
-        preview: Option<String>,
         retry: Option<(String, String)>,
     },
 }
@@ -163,10 +162,9 @@ impl Fades {
     pub(super) fn activity_bytes(&self) -> usize {
         let activity = match &*self.activity.borrow() {
             Activity::Empty => 0,
-            Activity::Label { elapsed, heading, preview, retry, .. } => {
+            Activity::Label { elapsed, heading, retry, .. } => {
                 elapsed.as_ref().map_or(0, String::capacity)
                     + heading.as_ref().map_or(0, String::capacity)
-                    + preview.as_ref().map_or(0, String::capacity)
                     + retry.as_ref().map_or(0, |(m, i)| m.capacity() + i.capacity())
             }
         };

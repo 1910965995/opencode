@@ -56,26 +56,6 @@ pub const STAGGER: f32 = HEADING_STAGGER;
 const PREVIEW_SCAN_BYTES: usize = 4096;
 const PREVIEW_MAX_CHARS: usize = 180;
 
-/// Single-line tail preview of the latest nonblank live reasoning part, if it is still streaming.
-/// Settled thoughts have no live buffer and fall back to the existing heading slot.
-pub fn live_thought_preview(
-    messages: &[opencode_kit::model::Message],
-    detail: &crate::detail::Detail,
-    executing: bool,
-) -> Option<String> {
-    let mut preview = None;
-    walk_trailing_thoughts(messages, detail, executing, |_, _, body, _| {
-        if body.is_blank() {
-            return true;
-        }
-        if let Some(live) = body.as_live_str() {
-            preview = preview_from_tail(live);
-        }
-        false
-    });
-    preview
-}
-
 /// Single-line tail preview for one reasoning body while it still has a live streaming buffer.
 pub fn reasoning_tail_preview(body: &opencode_kit::model::ReasoningText) -> Option<String> {
     preview_from_tail(body.as_live_str()?)

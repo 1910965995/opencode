@@ -362,6 +362,10 @@ pub(super) fn activity_words<S: TimelineHost>(
     // discard Pass 1 and run a full second view/commit/text pass on every tab switch and scroll.
     let label = failed.then(|| crate::activity::script_notice::outcome_label(opencode_kit::model::Outcome::Error));
     let elapsed = activity_elapsed(s, session, turn_start);
+    let trailing = live
+        && elapsed.as_ref().is_some_and(|e| e.running)
+        && trailing_group(s, session, turn_start, key);
+    let elapsed = elapsed.filter(|e| !e.running || trailing);
     let running = elapsed.as_ref().is_some_and(|e| e.running);
     let running_word = opencode_i18n::t!("rune.activity.running");
     let mut reserved = label.as_deref().map_or(0.0, |t| crate::activity::tag_width(t) + 6.0);
@@ -398,6 +402,18 @@ pub(super) fn activity_words<S: TimelineHost>(
         line = line.child(crate::activity::tag(p, &t, true));
     }
     line
+}
+
+fn trailing_group<S: TimelineHost>(s: &S, session: &str, turn_start: usize, key: &str) -> bool {
+    let detail = s.timeline_detail();
+    let revert = s.session_revert(session);
+    let script_steps = s.full_codemode(session);
+    let flatten = s.flatten_code_mode();
+    s.with_transcript(session, |t| {
+        let shown = t.visible_len(revert);
+        let end = t.next_turn_boundary_from(turn_start).unwrap_or(t.messages.len()).min(shown);
+        crate::activity::rules::trailing_activity_group(t, shown, turn_start, end, &detail, script_steps, flatten).as_deref() == Some(key)
+    }) == Some(true)
 }
 
 fn activity_elapsed<S: TimelineHost>(s: &S, session: &str, turn_start: usize) -> Option<super::TurnElapsed> {

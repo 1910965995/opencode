@@ -55,7 +55,9 @@ mod ops {
         fn now_second_ms(&self) -> i64 { <S as TimelineHost>::now_second_ms(self) }
         fn live_elapsed(&self, t: &Transcript, message: usize) -> Option<String> {
             let now = <S as TimelineHost>::now_ms_untracked(self).max(<S as TimelineHost>::now_second_ms(self));
-            crate::turns::elapsed_at_message(t, message, true, now)
+            let executing = <S as TimelineHost>::is_session_executing(self, &t.session)
+                || <S as TimelineHost>::is_session_live(self, &t.session);
+            crate::turns::elapsed_at_message(t, message, executing, now)
                 .filter(|e| e.running)
                 .map(|e| e.label)
         }

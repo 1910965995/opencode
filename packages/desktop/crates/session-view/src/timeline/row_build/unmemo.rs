@@ -94,7 +94,9 @@ mod ops {
         fn timeline_detail(&self) -> Detail { <S as TimelineHost>::timeline_detail(self) }
         fn live_elapsed(&self, t: &Transcript, message: usize) -> Option<String> {
             let now = <S as TimelineHost>::now_ms_untracked(self).max(<S as TimelineHost>::now_second_ms(self));
-            crate::turns::elapsed_at_message(t, message, true, now)
+            let executing = <S as TimelineHost>::is_session_executing(self, &t.session)
+                || <S as TimelineHost>::is_session_live(self, &t.session);
+            crate::turns::elapsed_at_message(t, message, executing, now)
                 .filter(|e| e.running)
                 .map(|e| e.label)
         }
@@ -259,11 +261,7 @@ fn build_turn_unmemoized_inner(
                 } else {
                     0.0
                 };
-                let live_elapsed = (live
-                    && *thinking
-                    && group.first().is_some_and(|first| {
-                        !crate::activity::rules::thought_has_prior_header(c.t, start, *first, &detail)
-                    }))
+                let live_elapsed = (live && *thinking)
                     .then(|| s.live_elapsed(c.t, start))
                     .flatten();
                 return s.build_thought(
